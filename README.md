@@ -1,10 +1,10 @@
 # FormKiQ Java Client Library
 
-This is the official supported Java library for the FormKiQ API. 
+This is the official supported Java library for the FormKiQ API.
 
-- API version: 1.19.2
-  - Build date: 2026-11-10T20:25:30.194672-06:00[America/Winnipeg]
-  - Generator version: 7.27.0
+- API version: 1.19.3
+  - Build date: 2026-12-08T22:41:35.743785-05:00[America/Winnipeg]
+  - Generator version: 7.28.0
 
 FormKiQ API: Document Management Platform API using OAuth(JWT) Authentication
 
@@ -61,7 +61,7 @@ Add this dependency to your project's POM:
 <dependency>
   <groupId>com.formkiq</groupId>
   <artifactId>client</artifactId>
-  <version>1.19.2</version>
+  <version>1.19.3</version>
   <scope>compile</scope>
 </dependency>
 ```
@@ -77,7 +77,7 @@ Add this dependency to your project's build file:
   }
 
   dependencies {
-     implementation "com.formkiq:client:1.19.2"
+     implementation "com.formkiq:client:1.19.3"
   }
 ```
 
@@ -91,7 +91,7 @@ mvn clean package
 
 Then manually install the following JARs:
 
-* `target/client-1.19.2.jar`
+* `target/client-1.19.3.jar`
 * `target/lib/*.jar`
 
 ## Getting Started
@@ -310,6 +310,9 @@ Class | Method | HTTP request | Description
 *SchemasApi* | [**setClassification**](docs/SchemasApi.md#setClassification) | **PUT** /sites/{siteId}/classifications/{classificationId} | Set Classification
 *SchemasApi* | [**setSitesSchema**](docs/SchemasApi.md#setSitesSchema) | **PUT** /sites/{siteId}/schema/document | Set Sites Schema
 *ShortlinksApi* | [**addShortlink**](docs/ShortlinksApi.md#addShortlink) | **POST** /shortlinks | Add shortlink
+*ShortlinksApi* | [**deleteShortlink**](docs/ShortlinksApi.md#deleteShortlink) | **DELETE** /shortlinks/{slug} | Delete a short link
+*ShortlinksApi* | [**getShortlinks**](docs/ShortlinksApi.md#getShortlinks) | **GET** /shortlinks | Get shortlinks
+*ShortlinksApi* | [**updateShortlink**](docs/ShortlinksApi.md#updateShortlink) | **PATCH** /shortlinks/{slug} | Update a short link target
 *SystemManagementApi* | [**addApiKey**](docs/SystemManagementApi.md#addApiKey) | **POST** /sites/{siteId}/apiKeys | Add API Key
 *SystemManagementApi* | [**addLocale**](docs/SystemManagementApi.md#addLocale) | **POST** /sites/{siteId}/locales | Add Locale
 *SystemManagementApi* | [**addLocaleResourceItem**](docs/SystemManagementApi.md#addLocaleResourceItem) | **POST** /sites/{siteId}/locales/{locale}/resourceItems | Add Locale Resource Item
@@ -448,6 +451,7 @@ Class | Method | HTTP request | Description
  - [AddDocumentWorkflowRequest](docs/AddDocumentWorkflowRequest.md)
  - [AddDocumentWorkflowResponse](docs/AddDocumentWorkflowResponse.md)
  - [AddDocusignEnvelopeRemindersRequest](docs/AddDocusignEnvelopeRemindersRequest.md)
+ - [AddDocusignEnvelopeRemindersRequestRecipientIdsInner](docs/AddDocusignEnvelopeRemindersRequestRecipientIdsInner.md)
  - [AddDocusignEnvelopeRemindersResponse](docs/AddDocusignEnvelopeRemindersResponse.md)
  - [AddDocusignEnvelopesRequest](docs/AddDocusignEnvelopesRequest.md)
  - [AddDocusignEnvelopesResponse](docs/AddDocusignEnvelopesResponse.md)
@@ -509,6 +513,7 @@ Class | Method | HTTP request | Description
  - [AddWorkflowStep](docs/AddWorkflowStep.md)
  - [AddWorkflowStepDecision](docs/AddWorkflowStepDecision.md)
  - [AddWorkflowStepQueue](docs/AddWorkflowStepQueue.md)
+ - [AdditionalDocusignConfig](docs/AdditionalDocusignConfig.md)
  - [ApiKey](docs/ApiKey.md)
  - [ApiPermission](docs/ApiPermission.md)
  - [ApiPermissionGrant](docs/ApiPermissionGrant.md)
@@ -595,6 +600,7 @@ Class | Method | HTTP request | Description
  - [DocumentSearchResponse](docs/DocumentSearchResponse.md)
  - [DocumentSearchTag](docs/DocumentSearchTag.md)
  - [DocumentSearchTags](docs/DocumentSearchTags.md)
+ - [DocumentShortlink](docs/DocumentShortlink.md)
  - [DocumentSync](docs/DocumentSync.md)
  - [DocumentSyncService](docs/DocumentSyncService.md)
  - [DocumentSyncStatus](docs/DocumentSyncStatus.md)
@@ -705,6 +711,7 @@ Class | Method | HTTP request | Description
  - [GetRulesResponse](docs/GetRulesResponse.md)
  - [GetRulesetResponse](docs/GetRulesetResponse.md)
  - [GetRulesetsResponse](docs/GetRulesetsResponse.md)
+ - [GetShortlinksResponse](docs/GetShortlinksResponse.md)
  - [GetSiteGroupResponse](docs/GetSiteGroupResponse.md)
  - [GetSiteGroupsResponse](docs/GetSiteGroupsResponse.md)
  - [GetSitesResponse](docs/GetSitesResponse.md)
@@ -859,6 +866,8 @@ Class | Method | HTTP request | Description
  - [SetSchemaAttributes](docs/SetSchemaAttributes.md)
  - [SetSitesSchemaRequest](docs/SetSitesSchemaRequest.md)
  - [SetWorkflowRequest](docs/SetWorkflowRequest.md)
+ - [Shortlink](docs/Shortlink.md)
+ - [ShortlinkDocumentTarget](docs/ShortlinkDocumentTarget.md)
  - [Site](docs/Site.md)
  - [SiteConfig](docs/SiteConfig.md)
  - [SiteGroup](docs/SiteGroup.md)
@@ -892,6 +901,7 @@ Class | Method | HTTP request | Description
  - [UpdateRuleset](docs/UpdateRuleset.md)
  - [UpdateRulesetRequest](docs/UpdateRulesetRequest.md)
  - [UpdateRulesetResponse](docs/UpdateRulesetResponse.md)
+ - [UpdateShortlinkRequest](docs/UpdateShortlinkRequest.md)
  - [UpdateSite](docs/UpdateSite.md)
  - [UpdateSiteRequest](docs/UpdateSiteRequest.md)
  - [UpdateSystemConfigurationRequest](docs/UpdateSystemConfigurationRequest.md)

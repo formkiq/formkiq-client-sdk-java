@@ -976,7 +976,7 @@ No authorization required
 
 Get document content url
 
-Returns a URL for the document&#39;s contents. Direct S3 presigned URLs expire after 48 hours by default.  With the Shortlinks Add-On Module, use &#x60;format&#x3D;short&amp;maxUses&#x3D;1&#x60; for a single-redemption short link, or set &#x60;maxUses&#x60; to a larger positive integer to allow that many redemptions. Omitting &#x60;maxUses&#x60; permits unlimited redemptions during the short link&#39;s validity period.  For usage-limited short links, &#x60;duration&#x60; controls the short link&#39;s validity in hours. Each successful redemption generates a fresh S3 presigned URL valid for 20 seconds. The S3 request must start before expiry; a download already in progress can continue afterward. The S3 URL itself can be reused during those 20 seconds.
+Returns a URL for the document&#39;s contents. Direct S3 presigned URLs expire after 48 hours by default. When FormKiQ applies a duration, &#x60;expiresAt&#x60; gives the configured expiration of the returned URL. External URLs returned directly omit &#x60;expiresAt&#x60;.  With the Shortlinks Add-On Module, use &#x60;format&#x3D;short&amp;maxUses&#x3D;1&#x60; for a single-redemption short link, or set &#x60;maxUses&#x60; to a larger positive integer to allow that many redemptions. Omitting &#x60;maxUses&#x60; permits unlimited redemptions during the short link&#39;s validity period.  For URL short links, &#x60;duration&#x60; defaults to 168 hours. The response reports the configured redemption deadline in &#x60;expiresAt&#x60; and includes &#x60;shortlink&#x60; metadata with the issued slug and access mode. Each successful redemption of a usage-limited short link to S3 generates a fresh S3 presigned URL valid for 20 seconds. The S3 request must start before expiry; a download already in progress can continue afterward. The S3 URL itself can be reused during those 20 seconds.  Short-link creation requires the caller&#39;s normal document authorization. The issued URL redirects anonymously from &#x60;/s/{slug}&#x60; using the existing URL-shortening behavior. To require authentication at resolution, create a short link through &#x60;POST /shortlinks&#x60; with a &#x60;document&#x60; target. Its &#x60;/s/{slug}&#x60; URL redirects to &#x60;/s/documents/{slug}/url&#x60; on the Shortlinks API.
 
 ### Example
 ```java
@@ -1005,7 +1005,7 @@ public class Example {
     Boolean inline = false; // Boolean | Request inline delivery. S3-backed SVG documents identified by content type or filename are always served as attachments.
     Boolean bypassWatermark = false; // Boolean | Allow the by pass of watermark (only allowed by GOVERN / ADMIN permissions)
     String format = "short"; // String | Return a shortlink URL when set to `short`; available as an Add-On Module
-    Integer maxUses = 1; // Integer | Maximum number of successful short-link redemptions. Requires `format=short` and the Shortlinks Add-On Module. Set to `1` for a single redemption; omit for unlimited redemptions during the short link's validity period.
+    Integer maxUses = 1; // Integer | Maximum number of successful short-link redemptions. Requires `format=short` and the Shortlinks Add-On Module. Set to `1` for a single redemption. Omit for unlimited redemptions during the short link's validity period.
     Boolean accelerate = false; // Boolean | Use S3 Transfer Acceleration for presigned transfer URLs targeting the FormKiQ documents bucket, including internal uploads of inline content. Requires EnableS3TransferAcceleration=true on the deployment; additional transfer charges apply. Defaults to false. Has no effect on inline content returned by the API. Unavailable acceleration, external download URLs, and watermarked downloads return HTTP 400.
     try {
       GetDocumentUrlResponse result = apiInstance.getDocumentUrl(documentId, siteId, artifactId, versionKey, duration, shareKey, inline, bypassWatermark, format, maxUses, accelerate);
@@ -1034,7 +1034,7 @@ public class Example {
 | **inline** | **Boolean**| Request inline delivery. S3-backed SVG documents identified by content type or filename are always served as attachments. | [optional] [default to false] |
 | **bypassWatermark** | **Boolean**| Allow the by pass of watermark (only allowed by GOVERN / ADMIN permissions) | [optional] [default to false] |
 | **format** | **String**| Return a shortlink URL when set to &#x60;short&#x60;; available as an Add-On Module | [optional] [enum: short] |
-| **maxUses** | **Integer**| Maximum number of successful short-link redemptions. Requires &#x60;format&#x3D;short&#x60; and the Shortlinks Add-On Module. Set to &#x60;1&#x60; for a single redemption; omit for unlimited redemptions during the short link&#39;s validity period. | [optional] |
+| **maxUses** | **Integer**| Maximum number of successful short-link redemptions. Requires &#x60;format&#x3D;short&#x60; and the Shortlinks Add-On Module. Set to &#x60;1&#x60; for a single redemption. Omit for unlimited redemptions during the short link&#39;s validity period. | [optional] |
 | **accelerate** | **Boolean**| Use S3 Transfer Acceleration for presigned transfer URLs targeting the FormKiQ documents bucket, including internal uploads of inline content. Requires EnableS3TransferAcceleration&#x3D;true on the deployment; additional transfer charges apply. Defaults to false. Has no effect on inline content returned by the API. Unavailable acceleration, external download URLs, and watermarked downloads return HTTP 400. | [optional] [default to false] |
 
 ### Return type
@@ -1053,7 +1053,9 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-| **200** | 200 OK |  * Access-Control-Allow-Origin -  <br>  * Access-Control-Allow-Methods -  <br>  * Access-Control-Allow-Headers -  <br>  |
+| **200** | 200 OK |  * Access-Control-Allow-Origin -  <br>  * Access-Control-Allow-Methods -  <br>  * Access-Control-Allow-Headers -  <br>  * Cache-Control - Target update responses use no-store. <br>  |
+| **400** | Invalid short-link parameters or Shortlinks Add-On Module unavailable. |  -  |
+| **403** | The caller lacks permission to access the document. |  -  |
 
 <a id="getDocuments"></a>
 # **getDocuments**
