@@ -61,7 +61,7 @@ Add this dependency to your project's POM:
 <dependency>
   <groupId>com.formkiq</groupId>
   <artifactId>client</artifactId>
-  <version>1.19.2</version>
+  <version>1.19.3</version>
   <scope>compile</scope>
 </dependency>
 ```
@@ -77,7 +77,7 @@ Add this dependency to your project's build file:
   }
 
   dependencies {
-     implementation "com.formkiq:client:1.19.2"
+     implementation "com.formkiq:client:1.19.3"
   }
 ```
 
@@ -91,7 +91,7 @@ mvn clean package
 
 Then manually install the following JARs:
 
-* `target/client-1.19.2.jar`
+* `target/client-1.19.3.jar`
 * `target/lib/*.jar`
 
 ## Getting Started
@@ -310,6 +310,8 @@ Class | Method | HTTP request | Description
 *SchemasApi* | [**setClassification**](docs/SchemasApi.md#setClassification) | **PUT** /sites/{siteId}/classifications/{classificationId} | Set Classification
 *SchemasApi* | [**setSitesSchema**](docs/SchemasApi.md#setSitesSchema) | **PUT** /sites/{siteId}/schema/document | Set Sites Schema
 *ShortlinksApi* | [**addShortlink**](docs/ShortlinksApi.md#addShortlink) | **POST** /shortlinks | Add shortlink
+*ShortlinksApi* | [**resolveDocumentShortlink**](docs/ShortlinksApi.md#resolveDocumentShortlink) | **GET** /documents/{documentId}/shortlinks/{slug} | Resolve an authenticated document short link
+*ShortlinksApi* | [**revokeDocumentShortlink**](docs/ShortlinksApi.md#revokeDocumentShortlink) | **DELETE** /documents/{documentId}/shortlinks/{slug} | Revoke a public document short link
 *SystemManagementApi* | [**addApiKey**](docs/SystemManagementApi.md#addApiKey) | **POST** /sites/{siteId}/apiKeys | Add API Key
 *SystemManagementApi* | [**addLocale**](docs/SystemManagementApi.md#addLocale) | **POST** /sites/{siteId}/locales | Add Locale
 *SystemManagementApi* | [**addLocaleResourceItem**](docs/SystemManagementApi.md#addLocaleResourceItem) | **POST** /sites/{siteId}/locales/{locale}/resourceItems | Add Locale Resource Item
@@ -448,6 +450,7 @@ Class | Method | HTTP request | Description
  - [AddDocumentWorkflowRequest](docs/AddDocumentWorkflowRequest.md)
  - [AddDocumentWorkflowResponse](docs/AddDocumentWorkflowResponse.md)
  - [AddDocusignEnvelopeRemindersRequest](docs/AddDocusignEnvelopeRemindersRequest.md)
+ - [AddDocusignEnvelopeRemindersRequestRecipientIdsInner](docs/AddDocusignEnvelopeRemindersRequestRecipientIdsInner.md)
  - [AddDocusignEnvelopeRemindersResponse](docs/AddDocusignEnvelopeRemindersResponse.md)
  - [AddDocusignEnvelopesRequest](docs/AddDocusignEnvelopesRequest.md)
  - [AddDocusignEnvelopesResponse](docs/AddDocusignEnvelopesResponse.md)
@@ -509,6 +512,7 @@ Class | Method | HTTP request | Description
  - [AddWorkflowStep](docs/AddWorkflowStep.md)
  - [AddWorkflowStepDecision](docs/AddWorkflowStepDecision.md)
  - [AddWorkflowStepQueue](docs/AddWorkflowStepQueue.md)
+ - [AdditionalDocusignConfig](docs/AdditionalDocusignConfig.md)
  - [ApiKey](docs/ApiKey.md)
  - [ApiPermission](docs/ApiPermission.md)
  - [ApiPermissionGrant](docs/ApiPermissionGrant.md)
@@ -595,6 +599,7 @@ Class | Method | HTTP request | Description
  - [DocumentSearchResponse](docs/DocumentSearchResponse.md)
  - [DocumentSearchTag](docs/DocumentSearchTag.md)
  - [DocumentSearchTags](docs/DocumentSearchTags.md)
+ - [DocumentShortlink](docs/DocumentShortlink.md)
  - [DocumentSync](docs/DocumentSync.md)
  - [DocumentSyncService](docs/DocumentSyncService.md)
  - [DocumentSyncStatus](docs/DocumentSyncStatus.md)

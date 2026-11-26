@@ -67,6 +67,7 @@ docs/AddDocumentWorkflowDecisionsResponse.md
 docs/AddDocumentWorkflowRequest.md
 docs/AddDocumentWorkflowResponse.md
 docs/AddDocusignEnvelopeRemindersRequest.md
+docs/AddDocusignEnvelopeRemindersRequestRecipientIdsInner.md
 docs/AddDocusignEnvelopeRemindersResponse.md
 docs/AddDocusignEnvelopesRequest.md
 docs/AddDocusignEnvelopesResponse.md
@@ -128,6 +129,7 @@ docs/AddWorkflowResponse.md
 docs/AddWorkflowStep.md
 docs/AddWorkflowStepDecision.md
 docs/AddWorkflowStepQueue.md
+docs/AdditionalDocusignConfig.md
 docs/AdvancedDocumentSearchApi.md
 docs/ApiKey.md
 docs/ApiPermission.md
@@ -226,6 +228,7 @@ docs/DocumentSearchResponse.md
 docs/DocumentSearchTag.md
 docs/DocumentSearchTags.md
 docs/DocumentSharesApi.md
+docs/DocumentShortlink.md
 docs/DocumentSync.md
 docs/DocumentSyncService.md
 docs/DocumentSyncStatus.md
@@ -505,6 +508,7 @@ docs/SetResponse.md
 docs/SetSchemaAttributes.md
 docs/SetSitesSchemaRequest.md
 docs/SetWorkflowRequest.md
+docs/ShortlinkDocumentTarget.md
 docs/ShortlinksApi.md
 docs/Site.md
 docs/SiteConfig.md
@@ -541,6 +545,7 @@ docs/UpdateRuleResponse.md
 docs/UpdateRuleset.md
 docs/UpdateRulesetRequest.md
 docs/UpdateRulesetResponse.md
+docs/UpdateShortlinkRequest.md
 docs/UpdateSite.md
 docs/UpdateSiteRequest.md
 docs/UpdateSystemConfigurationRequest.md
@@ -718,6 +723,7 @@ src/main/java/com/formkiq/client/model/AddDocumentWorkflowDecisionsResponse.java
 src/main/java/com/formkiq/client/model/AddDocumentWorkflowRequest.java
 src/main/java/com/formkiq/client/model/AddDocumentWorkflowResponse.java
 src/main/java/com/formkiq/client/model/AddDocusignEnvelopeRemindersRequest.java
+src/main/java/com/formkiq/client/model/AddDocusignEnvelopeRemindersRequestRecipientIdsInner.java
 src/main/java/com/formkiq/client/model/AddDocusignEnvelopeRemindersResponse.java
 src/main/java/com/formkiq/client/model/AddDocusignEnvelopesRequest.java
 src/main/java/com/formkiq/client/model/AddDocusignEnvelopesResponse.java
@@ -779,6 +785,7 @@ src/main/java/com/formkiq/client/model/AddWorkflowResponse.java
 src/main/java/com/formkiq/client/model/AddWorkflowStep.java
 src/main/java/com/formkiq/client/model/AddWorkflowStepDecision.java
 src/main/java/com/formkiq/client/model/AddWorkflowStepQueue.java
+src/main/java/com/formkiq/client/model/AdditionalDocusignConfig.java
 src/main/java/com/formkiq/client/model/ApiKey.java
 src/main/java/com/formkiq/client/model/ApiPermission.java
 src/main/java/com/formkiq/client/model/ApiPermissionGrant.java
@@ -865,6 +872,7 @@ src/main/java/com/formkiq/client/model/DocumentSearchRequest.java
 src/main/java/com/formkiq/client/model/DocumentSearchResponse.java
 src/main/java/com/formkiq/client/model/DocumentSearchTag.java
 src/main/java/com/formkiq/client/model/DocumentSearchTags.java
+src/main/java/com/formkiq/client/model/DocumentShortlink.java
 src/main/java/com/formkiq/client/model/DocumentSync.java
 src/main/java/com/formkiq/client/model/DocumentSyncService.java
 src/main/java/com/formkiq/client/model/DocumentSyncStatus.java
@@ -1129,6 +1137,7 @@ src/main/java/com/formkiq/client/model/SetResponse.java
 src/main/java/com/formkiq/client/model/SetSchemaAttributes.java
 src/main/java/com/formkiq/client/model/SetSitesSchemaRequest.java
 src/main/java/com/formkiq/client/model/SetWorkflowRequest.java
+src/main/java/com/formkiq/client/model/ShortlinkDocumentTarget.java
 src/main/java/com/formkiq/client/model/Site.java
 src/main/java/com/formkiq/client/model/SiteConfig.java
 src/main/java/com/formkiq/client/model/SiteGroup.java
@@ -1162,6 +1171,7 @@ src/main/java/com/formkiq/client/model/UpdateRuleResponse.java
 src/main/java/com/formkiq/client/model/UpdateRuleset.java
 src/main/java/com/formkiq/client/model/UpdateRulesetRequest.java
 src/main/java/com/formkiq/client/model/UpdateRulesetResponse.java
+src/main/java/com/formkiq/client/model/UpdateShortlinkRequest.java
 src/main/java/com/formkiq/client/model/UpdateSite.java
 src/main/java/com/formkiq/client/model/UpdateSiteRequest.java
 src/main/java/com/formkiq/client/model/UpdateSystemConfigurationRequest.java
@@ -1303,6 +1313,7 @@ src/test/java/com/formkiq/client/model/AddDocumentWorkflowDecisionsRequestTest.j
 src/test/java/com/formkiq/client/model/AddDocumentWorkflowDecisionsResponseTest.java
 src/test/java/com/formkiq/client/model/AddDocumentWorkflowRequestTest.java
 src/test/java/com/formkiq/client/model/AddDocumentWorkflowResponseTest.java
+src/test/java/com/formkiq/client/model/AddDocusignEnvelopeRemindersRequestRecipientIdsInnerTest.java
 src/test/java/com/formkiq/client/model/AddDocusignEnvelopeRemindersRequestTest.java
 src/test/java/com/formkiq/client/model/AddDocusignEnvelopeRemindersResponseTest.java
 src/test/java/com/formkiq/client/model/AddDocusignEnvelopesRequestTest.java
@@ -1365,6 +1376,7 @@ src/test/java/com/formkiq/client/model/AddWorkflowResponseTest.java
 src/test/java/com/formkiq/client/model/AddWorkflowStepDecisionTest.java
 src/test/java/com/formkiq/client/model/AddWorkflowStepQueueTest.java
 src/test/java/com/formkiq/client/model/AddWorkflowStepTest.java
+src/test/java/com/formkiq/client/model/AdditionalDocusignConfigTest.java
 src/test/java/com/formkiq/client/model/ApiKeyTest.java
 src/test/java/com/formkiq/client/model/ApiPermissionGrantTest.java
 src/test/java/com/formkiq/client/model/ApiPermissionGroupTest.java
@@ -1450,6 +1462,7 @@ src/test/java/com/formkiq/client/model/DocumentSearchResponseTest.java
 src/test/java/com/formkiq/client/model/DocumentSearchTagTest.java
 src/test/java/com/formkiq/client/model/DocumentSearchTagsTest.java
 src/test/java/com/formkiq/client/model/DocumentSearchTest.java
+src/test/java/com/formkiq/client/model/DocumentShortlinkTest.java
 src/test/java/com/formkiq/client/model/DocumentSyncServiceTest.java
 src/test/java/com/formkiq/client/model/DocumentSyncStatusTest.java
 src/test/java/com/formkiq/client/model/DocumentSyncTest.java
@@ -1715,6 +1728,7 @@ src/test/java/com/formkiq/client/model/SetResponseTest.java
 src/test/java/com/formkiq/client/model/SetSchemaAttributesTest.java
 src/test/java/com/formkiq/client/model/SetSitesSchemaRequestTest.java
 src/test/java/com/formkiq/client/model/SetWorkflowRequestTest.java
+src/test/java/com/formkiq/client/model/ShortlinkDocumentTargetTest.java
 src/test/java/com/formkiq/client/model/SiteConfigTest.java
 src/test/java/com/formkiq/client/model/SiteGroupTest.java
 src/test/java/com/formkiq/client/model/SitePermissionTest.java
@@ -1748,6 +1762,7 @@ src/test/java/com/formkiq/client/model/UpdateRuleTest.java
 src/test/java/com/formkiq/client/model/UpdateRulesetRequestTest.java
 src/test/java/com/formkiq/client/model/UpdateRulesetResponseTest.java
 src/test/java/com/formkiq/client/model/UpdateRulesetTest.java
+src/test/java/com/formkiq/client/model/UpdateShortlinkRequestTest.java
 src/test/java/com/formkiq/client/model/UpdateSiteRequestTest.java
 src/test/java/com/formkiq/client/model/UpdateSiteTest.java
 src/test/java/com/formkiq/client/model/UpdateSystemConfigurationRequestTest.java

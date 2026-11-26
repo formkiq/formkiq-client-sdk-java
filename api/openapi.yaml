@@ -28,7 +28,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   title: FormKiQ API JWT
-  version: 1.19.2
+  version: 1.19.3
   x-logo:
     url: https://docs.formkiq.com/docs/latest/_images/formkiq-logo.png
     backgroundColor: "#FFFFFF"
@@ -6202,15 +6202,25 @@ paths:
     get:
       description: |-
         Returns a URL for the document's contents. Direct S3 presigned URLs expire after 48 hours by default.
+        When FormKiQ applies a duration, `expiresAt` gives the configured expiration of the returned URL.
+        External URLs returned directly omit `expiresAt`.
 
         With the Shortlinks Add-On Module, use `format=short&maxUses=1` for a single-redemption short link,
         or set `maxUses` to a larger positive integer to allow that many redemptions. Omitting `maxUses`
         permits unlimited redemptions during the short link's validity period.
 
-        For usage-limited short links, `duration` controls the short link's validity in hours.
-        Each successful redemption generates a fresh S3 presigned URL valid for 20 seconds.
+        For URL short links, `duration` defaults to 168 hours. The response reports
+        the configured redemption deadline in `expiresAt` and includes `shortlink` metadata
+        with the issued slug and access mode. Each successful redemption of a
+        usage-limited short link to S3 generates a fresh S3 presigned URL valid for 20 seconds.
         The S3 request must start before expiry; a download already in progress can continue afterward.
         The S3 URL itself can be reused during those 20 seconds.
+
+        Short-link creation requires the caller's normal document authorization.
+        The issued URL redirects anonymously from `/s/{slug}` using the existing URL-shortening
+        behavior. To require authentication at resolution, create a short link through
+        `POST /shortlinks` with a `document` target. Its `/s/{slug}` URL redirects to
+        `/s/documents/{slug}/url` on the Shortlinks API.
       operationId: GetDocumentUrl
       parameters:
       - description: Site Identifier
@@ -6294,7 +6304,7 @@ paths:
         style: form
       - description: Maximum number of successful short-link redemptions. Requires
           `format=short` and the Shortlinks Add-On Module. Set to `1` for a single
-          redemption; omit for unlimited redemptions during the short link's validity
+          redemption. Omit for unlimited redemptions during the short link's validity
           period.
         example: 1
         explode: true
@@ -6333,6 +6343,16 @@ paths:
               $ref: "#/components/headers/AccessControlAllowMethods"
             Access-Control-Allow-Headers:
               $ref: "#/components/headers/AccessControlAllowHeaders"
+            Cache-Control:
+              description: Short-link issuance responses use `no-store`.
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "400":
+          description: Invalid short-link parameters or Shortlinks Add-On Module unavailable.
+        "403":
+          description: The caller lacks permission to access the document.
       security:
       - ApiAuthorization: []
       summary: Get document content url
@@ -7745,7 +7765,13 @@ paths:
         \ available as an Add-On Module. Recipient tabs support signatures, initials,\
         \ automatic signing dates, recipient-entered dates, and single-line or multiline\
         \ text. See DocusignSigningTabs for the supported collections and validation\
-        \ rules."
+        \ rules. An explicit accountId query parameter selects the matching site configuration\
+        \ and provider account for this request. When omitted, uses the existing default\
+        \ docusign configuration and the first account returned for that identity.\
+        \ The selected account's settings control automatic Date Signed formatting.\
+        \ Supply accountId separately on each supported request that needs the same\
+        \ override. For example, POST /esignature/docusign/{documentId}/envelopes?siteId=contracts&accountId=a1111111-b222-4333-8444-e55555555555\
+        \ selects that configured account."
       operationId: AddDocusignEnvelopes
       parameters:
       - description: Site Identifier
@@ -7768,6 +7794,23 @@ paths:
         explode: true
         in: query
         name: artifactId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
         required: false
         schema:
           type: string
@@ -7907,9 +7950,19 @@ paths:
                     - key: "signers[0].tabs.textTabs[0]"
                       error: "Specify either anchorString with anchor options or pageNumber,\
                         \ xPosition and yPosition"
+                invalidAccountId:
+                  summary: Account is not configured for the site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: Invalid envelope request
+          description: "Invalid envelope request or blank, unconfigured, or inaccessible\
+            \ accountId."
+        "403":
+          description: "Access to the selected document, artifact, or configured DocuSign\
+            \ account is denied"
       security:
       - ApiAuthorization: []
       summary: Create Docusign Envelope request
@@ -7931,7 +7984,12 @@ paths:
         \ Available as an Add-On Module. Repeated status polling must be at least\
         \ 15 minutes apart. Use recipients.signers[].recipientId from this response\
         \ as entries in the optional recipientIds array in POST /esignature/docusign/{documentId}/envelopes/{envelopeId}/reminders\
-        \ to request reminders for selected signers."
+        \ to request reminders for selected signers. An explicit accountId selects\
+        \ the matching docusign or additionalDocusignAccounts configuration, its credentials,\
+        \ and the provider account for this request only. When omitted, uses the existing\
+        \ default docusign configuration and the first account returned for that identity.\
+        \ Use the account that owns the envelope; DocuSign validates envelope access\
+        \ within the selected account."
       operationId: GetDocusignEnvelope
       parameters:
       - description: Site Identifier
@@ -7966,9 +8024,27 @@ paths:
         schema:
           type: string
         style: simple
-      - description: DocuSign environment. Defaults to the site's docusignEnvironment;
-          required when the site has no default. Use the environment in which the
-          envelope was created.
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: "DocuSign environment. When omitted, defaults to the matching\
+          \ account's configuration when accountId is supplied, otherwise to the default\
+          \ docusign configuration. Required when the selected configuration has no\
+          \ default environment. Use the environment in which the envelope was created."
         explode: true
         in: query
         name: environment
@@ -8015,9 +8091,17 @@ paths:
         "400":
           content:
             application/json:
+              examples:
+                unconfiguredAccount:
+                  summary: Account is not configured for the site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: Invalid parameters or missing DocuSign configuration
+          description: "Invalid parameters, missing DocuSign configuration, or blank,\
+            \ unconfigured, or inaccessible accountId."
         "401":
           description: Authentication required
         "403":
@@ -8055,12 +8139,17 @@ paths:
         \ envelope; available as an Add-On Module. Requires read access to the selected\
         \ document or artifact and validates its stored envelope association before\
         \ contacting DocuSign. Calls GET /restapi/v2.1/accounts/{accountId}/envelopes/{envelopeId}/audit_events,\
-        \ resolving the account, base URI, and OAuth token through the site's existing\
-        \ integration. Returns DocuSign's JSON unchanged, including auditEvents, paymentEvents,\
-        \ and any additional fields, without a FormKiQ wrapper. Includes reminder\
-        \ and resend events when recorded by DocuSign; this history does not guarantee\
-        \ that every reminder is recorded or confirm inbox delivery. Reminder and\
-        \ resend webhook subscriptions are separate from this operation."
+        \ resolving the account, API base URI, and OAuth token through the site's\
+        \ selected DocuSign configuration. Returns DocuSign's JSON unchanged, including\
+        \ auditEvents, paymentEvents, and any additional fields, without a FormKiQ\
+        \ wrapper. Includes reminder and resend events when recorded by DocuSign;\
+        \ this history does not guarantee that every reminder is recorded or confirm\
+        \ inbox delivery. Reminder and resend webhook subscriptions are separate from\
+        \ this operation. An explicit accountId selects the matching docusign or additionalDocusignAccounts\
+        \ configuration, its credentials, and the provider account for this request\
+        \ only. When omitted, uses the existing default docusign configuration and\
+        \ the first account returned for that identity. Use the account that owns\
+        \ the envelope; DocuSign validates envelope access within the selected account."
       externalDocs:
         description: DocuSign Envelopes list audit events API
         url: https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/listauditevents/
@@ -8098,9 +8187,27 @@ paths:
         schema:
           type: string
         style: simple
-      - description: DocuSign environment. Defaults to the site's docusignEnvironment;
-          required when the site has no default. Must match the environment in which
-          the envelope was created.
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: "DocuSign environment. When omitted, defaults to the matching\
+          \ account's configuration when accountId is supplied, otherwise to the default\
+          \ docusign configuration. Required when the selected configuration has no\
+          \ default environment. Use the environment in which the envelope was created."
         explode: true
         in: query
         name: environment
@@ -8141,9 +8248,17 @@ paths:
         "400":
           content:
             application/json:
+              examples:
+                unconfiguredAccount:
+                  summary: Account is not configured for the site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: Invalid parameters or missing DocuSign configuration
+          description: "Invalid parameters, missing DocuSign configuration, or blank,\
+            \ unconfigured, or inaccessible accountId."
         "401":
           description: Authentication required
         "403":
@@ -8178,22 +8293,32 @@ paths:
   /esignature/docusign/{documentId}/envelopes/{envelopeId}/reminders:
     post:
       description: "Resends signing notifications for an in-progress DocuSign envelope;\
-        \ available as an Add-On Module. With no request body or an empty object,\
-        \ DocuSign reminds all eligible recipients at the current routing step. Supply\
-        \ recipientIds to remind only the selected eligible signers. Obtain IDs from\
-        \ recipients.signers[].recipientId in GET /esignature/docusign/{documentId}/envelopes/{envelopeId}.\
-        \ Every selected signer must still be awaiting action at the current routing\
-        \ step when this request is processed. Validate the entire selection before\
-        \ issuing a resend. Completed and future-step signers cannot be targeted.\
-        \ Invalid targeted requests never fall back to reminding all recipients. Recipient\
-        \ notification settings are respected; this operation does not send FormKiQ\
-        \ notifications to embedded-only or email-suppressed signers. Requires write\
-        \ access to the selected document or artifact and a matching stored envelope\
-        \ ID. The operation resends the existing invitation without changing recipients,\
-        \ documents, routing, or automatic reminder settings. Targeted responses report\
-        \ each selected recipient's acceptance or failure, with no overall status.\
-        \ Acceptance does not confirm notification delivery. Do not automatically\
-        \ retry after a timeout because the reminder may already have been requested."
+        \ available as an Add-On Module. With no request body, an empty object, or\
+        \ an omitted or null recipientIds property, DocuSign reminds all eligible\
+        \ recipients at the current routing step. Unknown properties, including singular\
+        \ recipientId, name, and email, are ignored. For example, {\"recipientId\"\
+        :\"1\"} requests an envelope-wide reminder, not a reminder for signer \"1\"\
+        . Supply a nonempty recipientIds array to remind only the selected eligible\
+        \ signers. Strings are the recommended ID format; numeric and boolean array\
+        \ entries are converted to strings before validation. Obtain IDs from recipients.signers[].recipientId\
+        \ in GET /esignature/docusign/{documentId}/envelopes/{envelopeId}. Every selected\
+        \ signer must still be awaiting action at the current routing step when this\
+        \ request is processed. Validate the entire selection before issuing a resend.\
+        \ Completed and future-step signers cannot be targeted. Invalid non-null recipientIds\
+        \ selections never fall back to reminding all recipients. Recipient notification\
+        \ settings are respected; this operation does not send FormKiQ notifications\
+        \ to embedded-only or email-suppressed signers. Requires write access to the\
+        \ selected document or artifact and a matching stored envelope ID. The operation\
+        \ resends the existing invitation without changing recipients, documents,\
+        \ routing, or automatic reminder settings. Targeted responses report each\
+        \ selected recipient's acceptance or failure, with no overall status. Acceptance\
+        \ does not confirm notification delivery. Do not automatically retry after\
+        \ a timeout because the reminder may already have been requested. An explicit\
+        \ accountId selects the matching docusign or additionalDocusignAccounts configuration,\
+        \ its credentials, and the provider account for this request only. When omitted,\
+        \ uses the existing default docusign configuration and the first account returned\
+        \ for that identity. Use the account that owns the envelope; DocuSign validates\
+        \ envelope access within the selected account."
       operationId: AddDocusignEnvelopeReminders
       parameters:
       - description: Site Identifier
@@ -8228,9 +8353,27 @@ paths:
         schema:
           type: string
         style: simple
-      - description: DocuSign environment. Defaults to the site's docusignEnvironment;
-          required when the site has no default. Use the environment in which the
-          envelope was created.
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: "DocuSign environment. When omitted, defaults to the matching\
+          \ account's configuration when accountId is supplied, otherwise to the default\
+          \ docusign configuration. Required when the selected configuration has no\
+          \ default environment. Use the environment in which the envelope was created."
         explode: true
         in: query
         name: environment
@@ -8245,6 +8388,16 @@ paths:
               allCurrentRecipients:
                 summary: Remind all eligible current recipients
                 value: {}
+              ignoredSingularField:
+                summary: Singular recipientId is ignored; reminds all eligible current
+                  recipients
+                value:
+                  recipientId: "2"
+              numericSignerId:
+                summary: Numeric ID is converted to string '2' before signer validation
+                value:
+                  recipientIds:
+                  - 2
               selectedSigner:
                 summary: Remind one signer identified by the GET envelope response
                 value:
@@ -8293,13 +8446,24 @@ paths:
         "400":
           content:
             application/json:
+              examples:
+                unconfiguredAccount:
+                  summary: Account is not configured for the site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
           description: "Invalid parameters, missing DocuSign configuration, ineligible\
-            \ envelope state, or unknown or ineligible signers. Null or empty recipientIds\
-            \ arrays, duplicate IDs, and null, blank, or non-string entries are rejected.\
-            \ The singular recipientId field is not accepted. Draft and terminal envelopes\
-            \ cannot be reminded."
+            \ envelope state, or unknown or ineligible signers. Non-null, non-array\
+            \ recipientIds selections, empty arrays, duplicate IDs after string conversion,\
+            \ and null, blank, object, or array entries are rejected. Numeric and\
+            \ boolean entries are converted to strings before validation. An omitted\
+            \ or null recipientIds property requests an envelope-wide reminder; unknown\
+            \ properties such as singular recipientId are ignored. Draft and terminal\
+            \ envelopes cannot be reminded. Blank, unconfigured, or inaccessible accountId\
+            \ selections are rejected without falling back to another account."
         "401":
           description: Authentication required
         "403":
@@ -8336,7 +8500,12 @@ paths:
         \ original reason. Voiding cannot be undone. The existing envelope-voided\
         \ callback updates the stored FormKiQ status. After a timeout, the outcome\
         \ is unknown; check the existing GET envelope status endpoint before attempting\
-        \ the operation again."
+        \ the operation again. An explicit accountId selects the matching docusign\
+        \ or additionalDocusignAccounts configuration, its credentials, and the provider\
+        \ account for this request only. When omitted, uses the existing default docusign\
+        \ configuration and the first account returned for that identity. Use the\
+        \ account that owns the envelope; DocuSign validates envelope access within\
+        \ the selected account."
       externalDocs:
         description: DocuSign Envelopes update API
         url: https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/update/
@@ -8374,9 +8543,27 @@ paths:
         schema:
           type: string
         style: simple
-      - description: DocuSign environment. Defaults to the site's docusignEnvironment;
-          required when the site has no default. Use the environment in which the
-          envelope was created.
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: "DocuSign environment. When omitted, defaults to the matching\
+          \ account's configuration when accountId is supplied, otherwise to the default\
+          \ docusign configuration. Required when the selected configuration has no\
+          \ default environment. Use the environment in which the envelope was created."
         explode: true
         in: query
         name: environment
@@ -8412,11 +8599,18 @@ paths:
         "400":
           content:
             application/json:
+              examples:
+                unconfiguredAccount:
+                  summary: Account is not configured for the site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
           description: "Invalid parameters, missing, blank, or overlong voidedReason,\
-            \ missing DocuSign configuration, or an envelope that is not eligible\
-            \ to be voided."
+            \ missing DocuSign configuration, blank, unconfigured, or inaccessible\
+            \ accountId, or an envelope that is not eligible to be voided."
         "401":
           description: Authentication required
         "403":
@@ -8443,8 +8637,12 @@ paths:
       - application/json
   /esignature/docusign/{documentId}/envelopes/{envelopeId}/views/recipient:
     post:
-      description: DocuSign create Docusign Recipient View request; available as an
-        Add-On Module
+      description: "Creates a DocuSign recipient view for the selected document or\
+        \ artifact; available as an Add-On Module. An explicit accountId selects the\
+        \ matching site configuration and provider account for this request. When\
+        \ omitted, retains the default docusign configuration and first-account behavior.\
+        \ Supply the account that owns the envelope; DocuSign validates envelope access\
+        \ within that account. The returned view URL is not modified to switch accounts."
       operationId: AddDocusignRecipientView
       parameters:
       - description: Site Identifier
@@ -8479,6 +8677,23 @@ paths:
         schema:
           type: string
         style: simple
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
       requestBody:
         content:
           application/json:
@@ -8502,9 +8717,21 @@ paths:
         "400":
           content:
             application/json:
+              examples:
+                unconfiguredAccount:
+                  summary: Requested account is not configured for this site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: 400 OK
+          description: "Invalid view request, blank, unconfigured, or inaccessible\
+            \ accountId, missing configuration, or a provider rejection of envelope\
+            \ access."
+        "403":
+          description: "Access to the selected document, artifact, or configured DocuSign\
+            \ account is denied"
       security:
       - ApiAuthorization: []
       summary: Create Docusign Recipient View request
@@ -8518,8 +8745,12 @@ paths:
       - application/json
   /esignature/docusign/{documentId}/envelopes/{envelopeId}/views/sender:
     post:
-      description: DocuSign create Docusign Sender View request; available as an Add-On
-        Module
+      description: "Creates a DocuSign sender view for the selected document or artifact;\
+        \ available as an Add-On Module. An explicit accountId selects the matching\
+        \ site configuration and provider account for this request. When omitted,\
+        \ retains the default docusign configuration and first-account behavior. Supply\
+        \ the account that owns the envelope; DocuSign validates envelope access within\
+        \ that account. The returned view URL is not modified to switch accounts."
       operationId: AddDocusignSenderView
       parameters:
       - description: Site Identifier
@@ -8554,6 +8785,23 @@ paths:
         schema:
           type: string
         style: simple
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
       requestBody:
         content:
           application/json:
@@ -8581,9 +8829,21 @@ paths:
         "400":
           content:
             application/json:
+              examples:
+                unconfiguredAccount:
+                  summary: Requested account is not configured for this site
+                  value:
+                    errors:
+                    - key: accountId
+                      error: DocuSign account is not configured for this site
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: 400 OK
+          description: "Invalid view request, blank, unconfigured, or inaccessible\
+            \ accountId, missing configuration, or a provider rejection of envelope\
+            \ access."
+        "403":
+          description: "Access to the selected document, artifact, or configured DocuSign\
+            \ account is denied"
       security:
       - ApiAuthorization: []
       summary: Create Docusign Sender View request
@@ -8597,7 +8857,8 @@ paths:
       - application/json
   /esignature/docusign/events:
     post:
-      description: DocuSign callback URL handler; available as an Add-On Module
+      description: DocuSign callback URL handler; available as an Add-On Module. Uses
+        the site's existing docusign configuration and HMAC verification behavior.
       operationId: AddEsignatureDocusignEvents
       responses:
         "200":
@@ -11153,6 +11414,17 @@ paths:
           - COUNT
           type: string
         style: form
+      - description: |-
+          Set to `true` to include each result's direct child documents from the selected site in its nested `documents` array.
+          Applies to the `DOCUMENTS` projection. Pagination applies to the top-level search results.
+        explode: true
+        in: query
+        name: includeChildDocuments
+        required: false
+        schema:
+          default: false
+          type: boolean
+        style: form
       requestBody:
         content:
           application/json:
@@ -11260,6 +11532,21 @@ paths:
                 Documents:
                   value:
                     documents: []
+                DocumentsWithChildren:
+                  summary: Search results with includeChildDocuments=true
+                  value:
+                    documents:
+                    - documentId: claim-101
+                      path: claim-101.txt
+                      documents:
+                      - documentId: report-101
+                        path: incident-report.txt
+                        contentType: text/plain
+                        belongsToDocumentId: claim-101
+                    - documentId: claim-102
+                      path: claim-102.txt
+                      documents: []
+                    truncated: false
                 Count:
                   value:
                     count: 10000
@@ -11588,8 +11875,28 @@ paths:
       - application/json
   /shortlinks:
     post:
-      description: Create a shortlink for a target URL
+      description: |-
+        Create a short link for exactly one target, either `targetUrl` or `document`.
+        URL targets redirect anonymously from `/s/{slug}` to the stored URL.
+        Document targets redirect from `/s/{slug}` to the Shortlinks API's
+        `/s/documents/{slug}/url` endpoint, where the caller must supply a valid JWT.
+        Creating a document link also requires read access to the specified document.
+        The optional siteId query parameter selects the site for the short link and its document.
+        Set document.versionKey to pin a document link to an exact version. Omit it or set
+        it to null to resolve the latest version each time the link is used.
+        The short-link record has an independent lifecycle: changes to or deletion of
+        document metadata do not update or revoke the short link. Content delivery still
+        depends on the target content or version remaining available.
       operationId: AddShortlink
+      parameters:
+      - description: Site Identifier
+        explode: true
+        in: query
+        name: siteId
+        required: false
+        schema:
+          type: string
+        style: form
       requestBody:
         content:
           application/json:
@@ -11615,7 +11922,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: 400 OK
+          description: Invalid request. Supply exactly one of targetUrl or document.
       security:
       - ApiAuthorization: []
       summary: Add shortlink
@@ -11624,6 +11931,166 @@ paths:
       x-formkiq-required-permission: WRITE_SHORTLINKS
       x-amazon-apigateway-integration:
         $ref: "#/components/x-amazon-apigateway-integrations/lambdaApi201"
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+  /shortlinks/{slug}:
+    delete:
+      description: "Delete a short link by slug, including URL and document targets.\
+        \ Requires the Shortlinks Add-On Module and `DELETE_SHORTLINKS` on the link's\
+        \ site."
+      operationId: DeleteShortlink
+      parameters:
+      - description: Site Identifier
+        explode: true
+        in: query
+        name: siteId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: Slug of the URL or document short link to delete.
+        explode: false
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "204":
+          description: The short-link record was deleted. Further resolution returns
+            404.
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: "#/components/headers/AccessControlAllowOrigin"
+            Access-Control-Allow-Methods:
+              $ref: "#/components/headers/AccessControlAllowMethods"
+            Access-Control-Allow-Headers:
+              $ref: "#/components/headers/AccessControlAllowHeaders"
+        "403":
+          description: The caller lacks permission to delete short links for the specified
+            site.
+        "404":
+          description: The short link was not found for the specified site.
+      security:
+      - ApiAuthorization: []
+      summary: Delete a short link
+      tags:
+      - Shortlinks
+      x-formkiq-required-permission: DELETE_SHORTLINKS
+      x-amazon-apigateway-integration:
+        $ref: "#/components/x-amazon-apigateway-integrations/lambdaApi200"
+      x-accepts:
+      - application/json
+    patch:
+      description: |-
+        Change the target of an existing short link without changing its slug or URL.
+        Requires the Shortlinks Add-On Module and WRITE_SHORTLINKS on the link's site.
+        Updating a document target also requires read access to the resulting document,
+        artifact, and version on that site.
+
+        Supply exactly one of targetUrl or document. Supplying targetUrl replaces any
+        document target and resolves anonymously. Supplying document updates an existing
+        document target or replaces a URL target; document targets require a valid JWT
+        at /s/documents/{slug}/url, as with POST /shortlinks.
+
+        Supplying document replaces the whole document target. Always include documentId,
+        even when it is unchanged. Include artifactId to select an artifact; omit it or set
+        it to null to select the parent document. Include versionKey to pin an exact version;
+        omit it or set it to null to follow the latest version. Omitted fields do not retain
+        values from the previous document target.
+
+        The owning site, expiry, usage limit, and redemption count are unchanged.
+        Updating the target does not renew the link or restore exhausted uses.
+        Short links and documents have independent lifecycles. This operation changes
+        only the short-link target; it does not modify the source document. Document
+        metadata changes or deletion do not update or revoke the short-link record.
+        Content delivery still depends on the target content or version being available.
+      operationId: UpdateShortlink
+      parameters:
+      - description: Site Identifier
+        explode: true
+        in: query
+        name: siteId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: Slug of the short link to update.
+        explode: false
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            examples:
+              ChangeUrl:
+                summary: Replace the target with an anonymous URL target
+                value:
+                  targetUrl: https://example.com/updated
+              ChangeDocument:
+                summary: Replace the target with an authenticated document target
+                value:
+                  document:
+                    documentId: doc-456
+              PinVersion:
+                summary: Pin an existing document target to an exact version
+                value:
+                  document:
+                    documentId: doc-456
+                    versionKey: document#2026-12-02T19:23:05+0000
+            schema:
+              $ref: "#/components/schemas/UpdateShortlinkRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddShortlinkResponse"
+          description: The target was updated. The response contains the unchanged
+            short URL and its resulting access mode.
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: "#/components/headers/AccessControlAllowOrigin"
+            Access-Control-Allow-Methods:
+              $ref: "#/components/headers/AccessControlAllowMethods"
+            Access-Control-Allow-Headers:
+              $ref: "#/components/headers/AccessControlAllowHeaders"
+            Cache-Control:
+              description: Target update responses use no-store.
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorsResponse"
+          description: Invalid update. Supply exactly one of targetUrl or a complete
+            document target containing documentId.
+        "401":
+          description: Authentication is required.
+        "403":
+          description: The caller lacks permission to update the link or access the
+            resulting document target.
+        "404":
+          description: "The short link was not found for the specified site, or the\
+            \ resulting document, artifact, or version was not found."
+      security:
+      - ApiAuthorization: []
+      summary: Update a short link target
+      tags:
+      - Shortlinks
+      x-formkiq-required-permission: WRITE_SHORTLINKS
+      x-amazon-apigateway-integration:
+        $ref: "#/components/x-amazon-apigateway-integrations/lambdaApi200"
       x-content-type: application/json
       x-accepts:
       - application/json
@@ -13180,6 +13647,22 @@ paths:
       requestBody:
         content:
           application/json:
+            examples:
+              multipleDocusignAccounts:
+                summary: Default and Swiss DocuSign accounts using a shared identity
+                value:
+                  docusign:
+                    accountId: a1111111-b222-4333-8444-e55555555555
+                    environment: PRODUCTION
+                    userId: configured-service-user-id
+                    integrationKey: configured-integration-key
+                    rsaPrivateKey: REPLACE_WITH_RSA_PRIVATE_KEY
+                  additionalDocusignAccounts:
+                  - accountId: b1111111-c222-4333-8444-f55555555555
+                    environment: PRODUCTION
+                    userId: configured-service-user-id
+                    integrationKey: configured-integration-key
+                    rsaPrivateKey: REPLACE_WITH_RSA_PRIVATE_KEY
             schema:
               $ref: "#/components/schemas/UpdateConfigurationRequest"
         required: true
@@ -16059,6 +16542,24 @@ components:
       schema:
         type: string
       style: simple
+    docusignAccountIdParam:
+      description: "Optional DocuSign account override for this request. When supplied,\
+        \ selects the matching docusign or additionalDocusignAccounts configuration,\
+        \ authenticates with its credentials, and uses the exact provider account\
+        \ and matching API base URI returned by DocuSign. When omitted, retains existing\
+        \ behavior: use the default docusign configuration and the first account returned\
+        \ for its identity. A configured docusign.accountId does not implicitly set\
+        \ this parameter. Supply accountId separately on each supported request that\
+        \ needs an override. Blank, unconfigured, or inaccessible selections fail\
+        \ without falling back to another account."
+      example: a1111111-b222-4333-8444-e55555555555
+      explode: true
+      in: query
+      name: accountId
+      required: false
+      schema:
+        type: string
+      style: form
     mappingIdParam:
       description: Mapping Identifier
       explode: false
@@ -23312,6 +23813,10 @@ components:
         documentId: documentId
         artifactId: artifactId
         url: url
+        expiresAt: 2000-01-23T04:56:07.000+00:00
+        shortlink:
+          slug: slug
+          access: authenticated
         headers:
           key: {}
       properties:
@@ -23324,10 +23829,36 @@ components:
         url:
           description: Document content url
           type: string
+        expiresAt:
+          description: UTC timestamp of the configured expiration of the returned
+            URL.
+          format: date-time
+          type: string
+        shortlink:
+          $ref: "#/components/schemas/DocumentShortlink"
         headers:
           additionalProperties:
             type: object
           type: object
+      type: object
+    DocumentShortlink:
+      description: Slug and access mode returned when a short link is created. URL
+        targets use public access and document targets require authentication.
+      example:
+        slug: slug
+        access: authenticated
+      properties:
+        slug:
+          description: Slug of the issued link. Use it to revoke the link.
+          type: string
+        access:
+          enum:
+          - authenticated
+          - public
+          type: string
+      required:
+      - access
+      - slug
       type: object
     GetDocumentVersionsResponse:
       example:
@@ -24034,8 +24565,10 @@ components:
       - CUSTOM
       type: string
     DocusignEnvironment:
-      description: "Docusign environment. When omitted from an E-Signature request,\
-        \ defaults to docusignEnvironment in the site configuration."
+      description: "DocuSign environment. An explicit request value retains existing\
+        \ behavior. When omitted, defaults to the selected configuration's environment:\
+        \ the matching configuration when accountId is explicitly supplied, otherwise\
+        \ the site's default docusign configuration."
       enum:
       - PRODUCTION
       - DEVELOPMENT
@@ -27125,11 +27658,14 @@ components:
           type: string
       type: object
     AddDocusignEnvelopeRemindersRequest:
-      additionalProperties: false
-      description: "Optional selection of one or more signers. Omit the body or send\
-        \ an empty object to remind all eligible recipients at the current routing\
-        \ step. The singular recipientId field, signer names, and email addresses\
-        \ are not accepted. Invalid selections never trigger an envelope-level reminder."
+      additionalProperties: true
+      description: "Optional selection of one or more signers. Omit the body, send\
+        \ an empty object, or omit recipientIds or set it to null to remind all eligible\
+        \ recipients at the current routing step. Unknown properties, including singular\
+        \ recipientId, name, and email, are ignored and do not select recipients.\
+        \ For example, {\"recipientId\":\"1\"} requests an envelope-wide reminder.\
+        \ Invalid non-null recipientIds selections never trigger an envelope-level\
+        \ reminder."
       example:
         recipientIds:
         - "2"
@@ -27138,19 +27674,23 @@ components:
         recipientIds:
           description: "Existing DocuSign signer IDs from recipients.signers[].recipientId\
             \ in GET /esignature/docusign/{documentId}/envelopes/{envelopeId} for\
-            \ this same envelope. Every selected signer must be notification-eligible\
-            \ and awaiting action at the current routing step. Validate the entire\
-            \ selection before issuing a resend. Null or empty arrays, duplicate IDs,\
-            \ and null, empty, whitespace-only, or non-string entries are invalid.\
-            \ Omit this property for an envelope-level reminder."
+            \ this same envelope. Strings are the recommended ID format. Numeric and\
+            \ boolean array entries are converted to strings before uniqueness and\
+            \ eligibility validation; for example, [1] selects signer \"1\" and [\"\
+            1\", 1] is rejected as a duplicate selection. Every selected signer must\
+            \ be notification-eligible and awaiting action at the current routing\
+            \ step. The entire selection is validated before issuing a resend. Empty\
+            \ arrays, duplicate IDs after string conversion, and null, empty, whitespace-only,\
+            \ object, or array entries are invalid. Omit this property or set it to\
+            \ null for an envelope-level reminder. A null property is valid; null\
+            \ entries inside an array are invalid."
           example:
           - "2"
           - "3"
           items:
-            minLength: 1
-            pattern: \S
-            type: string
+            $ref: "#/components/schemas/AddDocusignEnvelopeRemindersRequest_recipientIds_inner"
           minItems: 1
+          nullable: true
           type: array
           uniqueItems: true
       type: object
@@ -27328,6 +27868,571 @@ components:
           contentLength: 0
           versionId: versionId
           belongsToDocumentId: belongsToDocumentId
+          documents:
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
           matchedAttribute:
             key: key
             jsonValue:
@@ -27410,6 +28515,571 @@ components:
           contentLength: 0
           versionId: versionId
           belongsToDocumentId: belongsToDocumentId
+          documents:
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
           matchedAttribute:
             key: key
             jsonValue:
@@ -29138,7 +30808,9 @@ components:
       - READ_SCHEMAS
       - WRITE_SCHEMAS
       - DELETE_SCHEMAS
+      - READ_SHORTLINKS
       - WRITE_SHORTLINKS
+      - DELETE_SHORTLINKS
       - READ_SYSTEM_MANAGEMENT
       - WRITE_SYSTEM_MANAGEMENT
       - DELETE_SYSTEM_MANAGEMENT
@@ -29217,7 +30889,9 @@ components:
       - READ_SCHEMAS
       - WRITE_SCHEMAS
       - DELETE_SCHEMAS
+      - READ_SHORTLINKS
       - WRITE_SHORTLINKS
+      - DELETE_SHORTLINKS
       - READ_SYSTEM_MANAGEMENT
       - WRITE_SYSTEM_MANAGEMENT
       - DELETE_SYSTEM_MANAGEMENT
@@ -30723,6 +32397,571 @@ components:
           contentLength: 0
           versionId: versionId
           belongsToDocumentId: belongsToDocumentId
+          documents:
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
           matchedAttribute:
             key: key
             jsonValue:
@@ -30805,6 +33044,571 @@ components:
           contentLength: 0
           versionId: versionId
           belongsToDocumentId: belongsToDocumentId
+          documents:
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+          - path: path
+            width: width
+            height: height
+            deepLinkPath: deepLinkPath
+            resourceType: null
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            checksum: checksum
+            documentId: documentId
+            hasArtifacts: true
+            contentType: contentType
+            userId: userId
+            contentLength: 6
+            versionId: versionId
+            belongsToDocumentId: belongsToDocumentId
+            attributes:
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+            - key: key
+              jsonValue:
+                total: 1250.5
+                approved: true
+                customer:
+                  name: Acme
+                lineItems:
+                - sku: HOSTING
+                  quantity: 2
+              stringValue: stringValue
+              stringValues:
+              - stringValues
+              - stringValues
+              numberValue: 1.4658129805029452
+              numberValues:
+              - 5.962133916683182
+              - 5.962133916683182
+              booleanValue: true
+              dateValue: dateValue
+              dateValues:
+              - dateValues
+              - dateValues
+              insertedDate: insertedDate
+              lastModifiedDate: lastModifiedDate
+              userId: userId
+              valueType: BOOLEAN
+              entity:
+                entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              entities:
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+              - entityId: entityId
+                entityTypeId: entityTypeId
+                name: name
+                insertedDate: insertedDate
+                attributes:
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
+                - key: key
+                  stringValue: stringValue
+                  stringValues:
+                  - stringValues
+                  - stringValues
+                  numberValue: 5.637376656633329
+                  numberValues:
+                  - 2.3021358869347655
+                  - 2.3021358869347655
+                  booleanValue: true
+                  dateValue: dateValue
+                  dateValues:
+                  - dateValues
+                  - dateValues
+                  valueType: null
           matchedAttribute:
             key: key
             jsonValue:
@@ -30923,6 +33727,571 @@ components:
         contentLength: 0
         versionId: versionId
         belongsToDocumentId: belongsToDocumentId
+        documents:
+        - path: path
+          width: width
+          height: height
+          deepLinkPath: deepLinkPath
+          resourceType: null
+          insertedDate: insertedDate
+          lastModifiedDate: lastModifiedDate
+          checksum: checksum
+          documentId: documentId
+          hasArtifacts: true
+          contentType: contentType
+          userId: userId
+          contentLength: 6
+          versionId: versionId
+          belongsToDocumentId: belongsToDocumentId
+          attributes:
+          - key: key
+            jsonValue:
+              total: 1250.5
+              approved: true
+              customer:
+                name: Acme
+              lineItems:
+              - sku: HOSTING
+                quantity: 2
+            stringValue: stringValue
+            stringValues:
+            - stringValues
+            - stringValues
+            numberValue: 1.4658129805029452
+            numberValues:
+            - 5.962133916683182
+            - 5.962133916683182
+            booleanValue: true
+            dateValue: dateValue
+            dateValues:
+            - dateValues
+            - dateValues
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            userId: userId
+            valueType: BOOLEAN
+            entity:
+              entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            entities:
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+          - key: key
+            jsonValue:
+              total: 1250.5
+              approved: true
+              customer:
+                name: Acme
+              lineItems:
+              - sku: HOSTING
+                quantity: 2
+            stringValue: stringValue
+            stringValues:
+            - stringValues
+            - stringValues
+            numberValue: 1.4658129805029452
+            numberValues:
+            - 5.962133916683182
+            - 5.962133916683182
+            booleanValue: true
+            dateValue: dateValue
+            dateValues:
+            - dateValues
+            - dateValues
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            userId: userId
+            valueType: BOOLEAN
+            entity:
+              entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            entities:
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+        - path: path
+          width: width
+          height: height
+          deepLinkPath: deepLinkPath
+          resourceType: null
+          insertedDate: insertedDate
+          lastModifiedDate: lastModifiedDate
+          checksum: checksum
+          documentId: documentId
+          hasArtifacts: true
+          contentType: contentType
+          userId: userId
+          contentLength: 6
+          versionId: versionId
+          belongsToDocumentId: belongsToDocumentId
+          attributes:
+          - key: key
+            jsonValue:
+              total: 1250.5
+              approved: true
+              customer:
+                name: Acme
+              lineItems:
+              - sku: HOSTING
+                quantity: 2
+            stringValue: stringValue
+            stringValues:
+            - stringValues
+            - stringValues
+            numberValue: 1.4658129805029452
+            numberValues:
+            - 5.962133916683182
+            - 5.962133916683182
+            booleanValue: true
+            dateValue: dateValue
+            dateValues:
+            - dateValues
+            - dateValues
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            userId: userId
+            valueType: BOOLEAN
+            entity:
+              entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            entities:
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+          - key: key
+            jsonValue:
+              total: 1250.5
+              approved: true
+              customer:
+                name: Acme
+              lineItems:
+              - sku: HOSTING
+                quantity: 2
+            stringValue: stringValue
+            stringValues:
+            - stringValues
+            - stringValues
+            numberValue: 1.4658129805029452
+            numberValues:
+            - 5.962133916683182
+            - 5.962133916683182
+            booleanValue: true
+            dateValue: dateValue
+            dateValues:
+            - dateValues
+            - dateValues
+            insertedDate: insertedDate
+            lastModifiedDate: lastModifiedDate
+            userId: userId
+            valueType: BOOLEAN
+            entity:
+              entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            entities:
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+            - entityId: entityId
+              entityTypeId: entityTypeId
+              name: name
+              insertedDate: insertedDate
+              attributes:
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
+              - key: key
+                stringValue: stringValue
+                stringValues:
+                - stringValues
+                - stringValues
+                numberValue: 5.637376656633329
+                numberValues:
+                - 2.3021358869347655
+                - 2.3021358869347655
+                booleanValue: true
+                dateValue: dateValue
+                dateValues:
+                - dateValues
+                - dateValues
+                valueType: null
         matchedAttribute:
           key: key
           jsonValue:
@@ -31048,6 +34417,13 @@ components:
         belongsToDocumentId:
           description: Parent Document Identifier
           type: string
+        documents:
+          description: |-
+            Direct child documents from the selected site. Included when `POST /search` uses `includeChildDocuments=true`.
+            An empty array indicates that the result has no children in the selected site.
+          items:
+            $ref: "#/components/schemas/ChildDocument"
+          type: array
         matchedAttribute:
           $ref: "#/components/schemas/DocumentSearchMatchAttribute"
         matchedTag:
@@ -31723,27 +35099,87 @@ components:
           type: array
       type: object
     AddShortlinkRequest:
+      description: Supply exactly one of targetUrl or document.
       example:
-        targetUrl: targetUrl
-        slug: slug
+        slug: signed-contract
+        document:
+          documentId: doc-123
+      nullable: true
+      oneOf: []
       properties:
         targetUrl:
-          description: Target URL for the shortlink
+          description: URL to redirect to anonymously. Mutually exclusive with document.
           type: string
+        document:
+          $ref: "#/components/schemas/ShortlinkDocumentTarget"
         slug:
           description: Shortlink slug
           type: string
       required:
       - slug
-      - targetUrl
+      type: object
+    ShortlinkDocumentTarget:
+      description: "Document identity within the request's selected site, resolved\
+        \ after authentication. Mutually exclusive with targetUrl. An omitted or null\
+        \ versionKey resolves the latest version; a supplied versionKey pins an exact\
+        \ version."
+      example:
+        documentId: documentId
+        artifactId: artifactId
+        versionKey: versionKey
+      properties:
+        documentId:
+          description: Document identifier.
+          type: string
+        artifactId:
+          description: Optional artifact identifier. Omit or set to null to select
+            the parent document.
+          nullable: true
+          type: string
+        versionKey:
+          description: Optional document version key. Supply a key to resolve that
+            exact version. Omit or set to null to resolve the latest version of the
+            selected document or artifact.
+          nullable: true
+          type: string
+      required:
+      - documentId
+      type: object
+    UpdateShortlinkRequest:
+      additionalProperties: false
+      description: Supply exactly one of targetUrl or document. The selected target
+        fully replaces the previous target; document requires documentId and omitted
+        artifactId or versionKey select the parent document or latest version. The
+        slug and owning site cannot be changed.
+      example:
+        targetUrl: targetUrl
+        document:
+          documentId: documentId
+          artifactId: artifactId
+          versionKey: versionKey
+      maxProperties: 1
+      minProperties: 1
+      properties:
+        targetUrl:
+          description: Replacement URL to redirect to anonymously. Mutually exclusive
+            with document.
+          minLength: 1
+          type: string
+        document:
+          $ref: "#/components/schemas/ShortlinkDocumentTarget"
       type: object
     AddShortlinkResponse:
       example:
         url: url
+        shortlink:
+          slug: slug
+          access: authenticated
       properties:
         url:
           description: Shortlink URL
           type: string
+        shortlink:
+          $ref: "#/components/schemas/DocumentShortlink"
       type: object
     OpaPolicyAttributeEq:
       description: Attribute EQ criteria
@@ -34453,7 +37889,7 @@ components:
         - siteId: siteId
           title: title
           status: ACTIVE
-          permission: READ_WRITE
+          permission: ""
           roles:
           - roles
           - roles
@@ -34476,7 +37912,7 @@ components:
         - siteId: siteId
           title: title
           status: ACTIVE
-          permission: READ_WRITE
+          permission: ""
           roles:
           - roles
           - roles
@@ -34527,7 +37963,7 @@ components:
         siteId: siteId
         title: title
         status: ACTIVE
-        permission: READ_WRITE
+        permission: ""
         roles:
         - roles
         - roles
@@ -34557,7 +37993,10 @@ components:
         status:
           $ref: "#/components/schemas/SiteStatus"
         permission:
-          $ref: "#/components/schemas/SitePermission"
+          allOf:
+          - $ref: "#/components/schemas/SitePermission"
+          deprecated: true
+          description: "Deprecated: use permissions"
         roles:
           description: List of roles used to get permissions
           items:
@@ -34838,12 +38277,16 @@ components:
           workloadIdentityAudience: workloadIdentityAudience
           workloadIdentityServiceAccount: workloadIdentityServiceAccount
         docusign:
+          accountId: accountId
           environment: PRODUCTION
           userId: userId
           integrationKey: integrationKey
           rsaPrivateKey: rsaPrivateKey
           hmacSignature: hmacSignature
           connectUrl: https://openapi-generator.tech
+        additionalDocusignAccounts:
+        - {}
+        - {}
       properties:
         branding:
           $ref: "#/components/schemas/BrandingConfig"
@@ -34875,6 +38318,20 @@ components:
           $ref: "#/components/schemas/GoogleConfig"
         docusign:
           $ref: "#/components/schemas/DocusignConfig"
+        additionalDocusignAccounts:
+          description: "Additional DocuSign accounts available to this site through\
+            \ the accountId query parameter. The docusign configuration remains the\
+            \ default for new envelopes when accountId is omitted. Each entry is self-contained\
+            \ and does not inherit environment, credentials, or callback settings\
+            \ from docusign. Accounts sharing an authorized identity may use the same\
+            \ credentials. Account IDs must be unique across the default and additional\
+            \ accounts. Omit this property or set it to null to leave the additional\
+            \ accounts unchanged; supply an empty array to clear them. Account overrides\
+            \ apply only when accountId is explicitly supplied on a supported request."
+          items:
+            $ref: "#/components/schemas/AdditionalDocusignConfig"
+          nullable: true
+          type: array
       type: object
     UpdateConfigurationResponse:
       example:
@@ -35070,12 +38527,16 @@ components:
           workloadIdentityAudience: workloadIdentityAudience
           workloadIdentityServiceAccount: workloadIdentityServiceAccount
         docusign:
+          accountId: accountId
           environment: PRODUCTION
           userId: userId
           integrationKey: integrationKey
           rsaPrivateKey: rsaPrivateKey
           hmacSignature: hmacSignature
           connectUrl: https://openapi-generator.tech
+        additionalDocusignAccounts:
+        - {}
+        - {}
       properties:
         branding:
           $ref: "#/components/schemas/BrandingConfig"
@@ -35107,6 +38568,14 @@ components:
           $ref: "#/components/schemas/GoogleConfig"
         docusign:
           $ref: "#/components/schemas/DocusignConfig"
+        additionalDocusignAccounts:
+          description: "Additional DocuSign account configurations selectable through\
+            \ accountId. The docusign configuration remains the default for new envelopes\
+            \ when accountId is omitted. Each entry has its own environment, credentials,\
+            \ and callback settings, with no implicit inheritance from docusign."
+          items:
+            $ref: "#/components/schemas/AdditionalDocusignConfig"
+          type: array
       type: object
     GoogleConfig:
       example:
@@ -35122,6 +38591,7 @@ components:
       type: object
     DocusignConfig:
       example:
+        accountId: accountId
         environment: PRODUCTION
         userId: userId
         integrationKey: integrationKey
@@ -35129,6 +38599,13 @@ components:
         hmacSignature: hmacSignature
         connectUrl: https://openapi-generator.tech
       properties:
+        accountId:
+          description: Account identifier used to match an explicitly supplied accountId
+            query parameter. It is optional for the default docusign configuration
+            and required for each additionalDocusignAccounts entry. Setting this field
+            alone does not override provider account discovery. Requests omitting
+            accountId retain the default configuration and first-account behavior.
+          type: string
         environment:
           $ref: "#/components/schemas/DocusignEnvironment"
         userId:
@@ -35152,6 +38629,20 @@ components:
           format: uri
           type: string
       type: object
+    AdditionalDocusignConfig:
+      allOf:
+      - $ref: "#/components/schemas/DocusignConfig"
+      - required:
+        - accountId
+        - environment
+        - integrationKey
+        - rsaPrivateKey
+        - userId
+        type: object
+      description: A self-contained additional DocuSign account configuration. Credentials
+        may match another configuration when that identity can access both accounts.
+        Optional HMAC and callback settings apply only to this account.
+      example: {}
     AddDelegationTokenRequest:
       example:
         permissions:
@@ -37674,6 +41165,13 @@ components:
         message:
           type: string
       type: object
+    AddDocusignEnvelopeRemindersRequest_recipientIds_inner:
+      oneOf:
+      - minLength: 1
+        pattern: \S
+        type: string
+      - type: number
+      - type: boolean
     DocumentFulltextAttribute_not:
       allOf:
       - required:
@@ -37704,7 +41202,15 @@ components:
         identitySource: $request.header.Authorization
         jwtConfiguration:
           audience:
-          - Fn::Sub: "${CognitoUserPoolClient}"
+            Fn::Split:
+            - ","
+            - Fn::Join:
+              - ""
+              - - Ref: CognitoUserPoolClient
+                - Fn::If:
+                  - HasCognitoAdditionalClientIds
+                  - Fn::Sub: ",${CognitoAdditionalClientIds}"
+                  - ""
           issuer:
             Fn::Sub: "https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${CognitoUserPool}"
         type: jwt

@@ -29,6 +29,7 @@
 |**contentLength** | **Integer** | Document size |  [optional] |
 |**versionId** | **String** | Document version |  [optional] |
 |**belongsToDocumentId** | **String** | Parent Document Identifier |  [optional] |
+|**documents** | [**List&lt;ChildDocument&gt;**](ChildDocument.md) | Direct child documents from the selected site. Included when &#x60;POST /search&#x60; uses &#x60;includeChildDocuments&#x3D;true&#x60;. An empty array indicates that the result has no children in the selected site. |  [optional] |
 |**matchedAttribute** | [**DocumentSearchMatchAttribute**](DocumentSearchMatchAttribute.md) |  |  [optional] |
 |**matchedTag** | [**DocumentSearchMatchTag**](DocumentSearchMatchTag.md) |  |  [optional] |
 |**matchedTags** | [**List&lt;DocumentSearchMatchTag&gt;**](DocumentSearchMatchTag.md) |  |  [optional] |
