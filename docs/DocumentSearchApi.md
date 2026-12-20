@@ -9,7 +9,7 @@ All URIs are relative to *http://localhost*
 
 <a id="documentSearch"></a>
 # **documentSearch**
-> DocumentSearchResponse documentSearch(documentSearchRequest, siteId, limit, next, previous, projection)
+> DocumentSearchResponse documentSearch(documentSearchRequest, siteId, limit, next, previous, projection, includeChildDocuments)
 
 Document search
 
@@ -39,8 +39,9 @@ public class Example {
     String next = "next_example"; // String | Next page of results token
     String previous = "previous_example"; // String | Previous page of results token
     String projection = "DOCUMENTS"; // String | Controls the search response projection. `DOCUMENTS` returns matching documents and pagination tokens. `COUNT` returns `count` and `truncated`, and omits `documents`, `next`, and `previous`.
+    Boolean includeChildDocuments = false; // Boolean | Set to `true` to include each result's direct child documents from the selected site in its nested `documents` array. Applies to the `DOCUMENTS` projection. Pagination applies to the top-level search results.
     try {
-      DocumentSearchResponse result = apiInstance.documentSearch(documentSearchRequest, siteId, limit, next, previous, projection);
+      DocumentSearchResponse result = apiInstance.documentSearch(documentSearchRequest, siteId, limit, next, previous, projection, includeChildDocuments);
       System.out.println(result);
     } catch (ApiException e) {
       System.err.println("Exception when calling DocumentSearchApi#documentSearch");
@@ -63,6 +64,7 @@ public class Example {
 | **next** | **String**| Next page of results token | [optional] |
 | **previous** | **String**| Previous page of results token | [optional] |
 | **projection** | **String**| Controls the search response projection. &#x60;DOCUMENTS&#x60; returns matching documents and pagination tokens. &#x60;COUNT&#x60; returns &#x60;count&#x60; and &#x60;truncated&#x60;, and omits &#x60;documents&#x60;, &#x60;next&#x60;, and &#x60;previous&#x60;. | [optional] [default to DOCUMENTS] [enum: DOCUMENTS, COUNT] |
+| **includeChildDocuments** | **Boolean**| Set to &#x60;true&#x60; to include each result&#39;s direct child documents from the selected site in its nested &#x60;documents&#x60; array. Applies to the &#x60;DOCUMENTS&#x60; projection. Pagination applies to the top-level search results. | [optional] [default to false] |
 
 ### Return type
 
