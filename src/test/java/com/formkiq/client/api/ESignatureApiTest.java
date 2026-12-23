@@ -33,6 +33,7 @@ import com.formkiq.client.model.AddResponse;
 import com.formkiq.client.model.DocusignEnvironment;
 import com.formkiq.client.model.GetDocusignEnvelopeAuditEventsResponse;
 import com.formkiq.client.model.GetDocusignEnvelopeResponse;
+import com.formkiq.client.model.RecoverDocusignEnvelopeResponse;
 import com.formkiq.client.model.ValidationErrorsResponse;
 import com.formkiq.client.model.VoidDocusignEnvelopeRequest;
 import com.formkiq.client.model.VoidDocusignEnvelopeResponse;
@@ -246,6 +247,35 @@ public class ESignatureApiTest {
     DocusignEnvironment environment = null;
     GetDocusignEnvelopeAuditEventsResponse response = api.getDocusignEnvelopeAuditEvents(documentId,
         envelopeId, siteId, artifactId, accountId, environment);
+    // TODO: test validations
+  }
+
+  /**
+   * Recover a completed DocuSign envelope&#39;s signed PDF
+   *
+   * Use this E-Signature add-on operation when the signed PDF or completion status is missing after
+   * signing. Requires write access to the selected document or artifact and a matching stored
+   * envelope ID. FormKiQ verifies that DocuSign reports the envelope as completed, retrieves the
+   * combined signed PDF when needed, and stores it before recording completion. Retrying a
+   * completed recovery returns success without duplicating the document version or signing history.
+   * Recovery preserves review and signing history and leaves agreement activation to a separate
+   * action. No webhook replay is required. Use the account that owns the envelope. An explicit
+   * accountId selects the matching site configuration and provider account for both DocuSign
+   * requests. When omitted, FormKiQ uses the default docusign configuration and the first account
+   * returned for that identity.
+   *
+   * @throws ApiException if the Api call fails
+   */
+  @Test
+  public void recoverDocusignEnvelopeTest() throws ApiException {
+    String documentId = null;
+    String envelopeId = null;
+    String siteId = null;
+    String artifactId = null;
+    String accountId = null;
+    DocusignEnvironment environment = null;
+    RecoverDocusignEnvelopeResponse response = api.recoverDocusignEnvelope(documentId, envelopeId,
+        siteId, artifactId, accountId, environment);
     // TODO: test validations
   }
 

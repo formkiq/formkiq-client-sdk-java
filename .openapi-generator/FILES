@@ -463,6 +463,7 @@ docs/PromoteDocumentArtifactRequest.md
 docs/PublicApi.md
 docs/QueryFulltextResponse.md
 docs/Queue.md
+docs/RecoverDocusignEnvelopeResponse.md
 docs/ReindexApi.md
 docs/ReindexTarget.md
 docs/ResourceItem.md
@@ -1097,6 +1098,7 @@ src/main/java/com/formkiq/client/model/PermissionCatalogRoleType.java
 src/main/java/com/formkiq/client/model/PromoteDocumentArtifactRequest.java
 src/main/java/com/formkiq/client/model/QueryFulltextResponse.java
 src/main/java/com/formkiq/client/model/Queue.java
+src/main/java/com/formkiq/client/model/RecoverDocusignEnvelopeResponse.java
 src/main/java/com/formkiq/client/model/ReindexTarget.java
 src/main/java/com/formkiq/client/model/ResourceItem.java
 src/main/java/com/formkiq/client/model/ReviewDecisionType.java
@@ -1690,6 +1692,7 @@ src/test/java/com/formkiq/client/model/PermissionCatalogRoleTypeTest.java
 src/test/java/com/formkiq/client/model/PromoteDocumentArtifactRequestTest.java
 src/test/java/com/formkiq/client/model/QueryFulltextResponseTest.java
 src/test/java/com/formkiq/client/model/QueueTest.java
+src/test/java/com/formkiq/client/model/RecoverDocusignEnvelopeResponseTest.java
 src/test/java/com/formkiq/client/model/ReindexTargetTest.java
 src/test/java/com/formkiq/client/model/ResourceItemTest.java
 src/test/java/com/formkiq/client/model/ReviewDecisionTypeTest.java

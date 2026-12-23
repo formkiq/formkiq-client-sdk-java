@@ -255,6 +255,7 @@ Class | Method | HTTP request | Description
 *ESignatureApi* | [**addEsignatureDocusignEvents**](docs/ESignatureApi.md#addEsignatureDocusignEvents) | **POST** /esignature/docusign/events | Add E-signature event
 *ESignatureApi* | [**getDocusignEnvelope**](docs/ESignatureApi.md#getDocusignEnvelope) | **GET** /esignature/docusign/{documentId}/envelopes/{envelopeId} | Get Docusign envelope and recipient status
 *ESignatureApi* | [**getDocusignEnvelopeAuditEvents**](docs/ESignatureApi.md#getDocusignEnvelopeAuditEvents) | **GET** /esignature/docusign/{documentId}/envelopes/{envelopeId}/auditEvents | Get DocuSign envelope audit events
+*ESignatureApi* | [**recoverDocusignEnvelope**](docs/ESignatureApi.md#recoverDocusignEnvelope) | **POST** /esignature/docusign/{documentId}/envelopes/{envelopeId}/recover | Recover a completed DocuSign envelope&#39;s signed PDF
 *ESignatureApi* | [**voidDocusignEnvelope**](docs/ESignatureApi.md#voidDocusignEnvelope) | **POST** /esignature/docusign/{documentId}/envelopes/{envelopeId}/void | Void a DocuSign envelope
 *EntityApi* | [**addEntity**](docs/EntityApi.md#addEntity) | **POST** /entities/{entityTypeId} | Add New Entity
 *EntityApi* | [**addEntityType**](docs/EntityApi.md#addEntityType) | **POST** /entityTypes | Add New EntityType
@@ -823,6 +824,7 @@ Class | Method | HTTP request | Description
  - [PromoteDocumentArtifactRequest](docs/PromoteDocumentArtifactRequest.md)
  - [QueryFulltextResponse](docs/QueryFulltextResponse.md)
  - [Queue](docs/Queue.md)
+ - [RecoverDocusignEnvelopeResponse](docs/RecoverDocusignEnvelopeResponse.md)
  - [ReindexTarget](docs/ReindexTarget.md)
  - [ResourceItem](docs/ResourceItem.md)
  - [ReviewDecisionType](docs/ReviewDecisionType.md)

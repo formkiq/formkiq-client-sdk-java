@@ -11,6 +11,7 @@ All URIs are relative to *http://localhost*
 | [**addEsignatureDocusignEvents**](ESignatureApi.md#addEsignatureDocusignEvents) | **POST** /esignature/docusign/events | Add E-signature event |
 | [**getDocusignEnvelope**](ESignatureApi.md#getDocusignEnvelope) | **GET** /esignature/docusign/{documentId}/envelopes/{envelopeId} | Get Docusign envelope and recipient status |
 | [**getDocusignEnvelopeAuditEvents**](ESignatureApi.md#getDocusignEnvelopeAuditEvents) | **GET** /esignature/docusign/{documentId}/envelopes/{envelopeId}/auditEvents | Get DocuSign envelope audit events |
+| [**recoverDocusignEnvelope**](ESignatureApi.md#recoverDocusignEnvelope) | **POST** /esignature/docusign/{documentId}/envelopes/{envelopeId}/recover | Recover a completed DocuSign envelope&#39;s signed PDF |
 | [**voidDocusignEnvelope**](ESignatureApi.md#voidDocusignEnvelope) | **POST** /esignature/docusign/{documentId}/envelopes/{envelopeId}/void | Void a DocuSign envelope |
 
 
@@ -548,6 +549,90 @@ No authorization required
 | **403** | Read access to the selected document or artifact is denied |  -  |
 | **404** | Document, artifact, or associated DocuSign envelope not found |  -  |
 | **429** | DocuSign rate limit exceeded |  * Retry-After - Seconds to wait before another lookup <br>  |
+| **502** | DocuSign authentication failure, upstream error, or invalid response |  -  |
+| **504** | DocuSign request timed out |  -  |
+
+<a id="recoverDocusignEnvelope"></a>
+# **recoverDocusignEnvelope**
+> RecoverDocusignEnvelopeResponse recoverDocusignEnvelope(documentId, envelopeId, siteId, artifactId, accountId, environment)
+
+Recover a completed DocuSign envelope&#39;s signed PDF
+
+Use this E-Signature add-on operation when the signed PDF or completion status is missing after signing. Requires write access to the selected document or artifact and a matching stored envelope ID. FormKiQ verifies that DocuSign reports the envelope as completed, retrieves the combined signed PDF when needed, and stores it before recording completion. Retrying a completed recovery returns success without duplicating the document version or signing history. Recovery preserves review and signing history and leaves agreement activation to a separate action. No webhook replay is required. Use the account that owns the envelope. An explicit accountId selects the matching site configuration and provider account for both DocuSign requests. When omitted, FormKiQ uses the default docusign configuration and the first account returned for that identity.
+
+### Example
+```java
+// Import classes:
+import com.formkiq.client.invoker.ApiClient;
+import com.formkiq.client.invoker.ApiException;
+import com.formkiq.client.invoker.Configuration;
+import com.formkiq.client.invoker.auth.*;
+import com.formkiq.client.invoker.models.*;
+import com.formkiq.client.api.ESignatureApi;
+
+public class Example {
+  public static void main(String[] args) {
+    ApiClient defaultClient = Configuration.getDefaultApiClient();
+    defaultClient.setBasePath("http://localhost");
+    // Configure AWS Signature V4 authorization
+    defaultClient.setAWS4Configuration("YOUR_ACCESS_KEY", "YOUR_SECRET_KEY", "REGION", "SERVICE")
+
+    ESignatureApi apiInstance = new ESignatureApi(defaultClient);
+    String documentId = "documentId_example"; // String | Document Identifier
+    String envelopeId = "envelopeId_example"; // String | Docusign Envelope Id
+    String siteId = "siteId_example"; // String | Site Identifier
+    String artifactId = "artifactId_example"; // String | Artifact Document Identifier
+    String accountId = "a1111111-b222-4333-8444-e55555555555"; // String | Optional DocuSign account override for this request. When supplied, selects the matching docusign or additionalDocusignAccounts configuration, authenticates with its credentials, and uses the exact provider account and matching API base URI returned by DocuSign. When omitted, retains existing behavior: use the default docusign configuration and the first account returned for its identity. A configured docusign.accountId does not implicitly set this parameter. Supply accountId separately on each supported request that needs an override. Blank, unconfigured, or inaccessible selections fail without falling back to another account.
+    DocusignEnvironment environment = DocusignEnvironment.fromValue("PRODUCTION"); // DocusignEnvironment | DocuSign environment. When omitted, defaults to the matching account's configuration when accountId is supplied, otherwise to the default docusign configuration. Required when the selected configuration has no default environment. Use the environment in which the envelope was created.
+    try {
+      RecoverDocusignEnvelopeResponse result = apiInstance.recoverDocusignEnvelope(documentId, envelopeId, siteId, artifactId, accountId, environment);
+      System.out.println(result);
+    } catch (ApiException e) {
+      System.err.println("Exception when calling ESignatureApi#recoverDocusignEnvelope");
+      System.err.println("Status code: " + e.getCode());
+      System.err.println("Reason: " + e.getResponseBody());
+      System.err.println("Response headers: " + e.getResponseHeaders());
+      e.printStackTrace();
+    }
+  }
+}
+```
+
+### Parameters
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **documentId** | **String**| Document Identifier | |
+| **envelopeId** | **String**| Docusign Envelope Id | |
+| **siteId** | **String**| Site Identifier | [optional] |
+| **artifactId** | **String**| Artifact Document Identifier | [optional] |
+| **accountId** | **String**| Optional DocuSign account override for this request. When supplied, selects the matching docusign or additionalDocusignAccounts configuration, authenticates with its credentials, and uses the exact provider account and matching API base URI returned by DocuSign. When omitted, retains existing behavior: use the default docusign configuration and the first account returned for its identity. A configured docusign.accountId does not implicitly set this parameter. Supply accountId separately on each supported request that needs an override. Blank, unconfigured, or inaccessible selections fail without falling back to another account. | [optional] |
+| **environment** | [**DocusignEnvironment**](.md)| DocuSign environment. When omitted, defaults to the matching account&#39;s configuration when accountId is supplied, otherwise to the default docusign configuration. Required when the selected configuration has no default environment. Use the environment in which the envelope was created. | [optional] [enum: PRODUCTION, DEVELOPMENT] |
+
+### Return type
+
+[**RecoverDocusignEnvelopeResponse**](RecoverDocusignEnvelopeResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | The signed PDF is stored and completion is recorded in FormKiQ |  * Access-Control-Allow-Origin -  <br>  * Access-Control-Allow-Methods -  <br>  * Access-Control-Allow-Headers -  <br>  * Cache-Control - Prevents caching of the recovery result <br>  |
+| **400** | Invalid parameters, missing DocuSign configuration, or blank, unconfigured, or inaccessible accountId. |  -  |
+| **401** | Authentication required |  -  |
+| **403** | Write access to the selected document or artifact is denied |  -  |
+| **404** | Document, artifact, or associated DocuSign envelope not found |  -  |
+| **409** | DocuSign has not completed the envelope, the stored signing state conflicts with recovery, or the target changed during recovery. |  -  |
+| **429** | DocuSign rate limit exceeded |  -  |
+| **500** | FormKiQ could not store the signed PDF or record completion |  -  |
 | **502** | DocuSign authentication failure, upstream error, or invalid response |  -  |
 | **504** | DocuSign request timed out |  -  |
 

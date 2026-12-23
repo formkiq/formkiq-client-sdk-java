@@ -46,6 +46,7 @@ import com.formkiq.client.model.AddResponse;
 import com.formkiq.client.model.DocusignEnvironment;
 import com.formkiq.client.model.GetDocusignEnvelopeAuditEventsResponse;
 import com.formkiq.client.model.GetDocusignEnvelopeResponse;
+import com.formkiq.client.model.RecoverDocusignEnvelopeResponse;
 import com.formkiq.client.model.ValidationErrorsResponse;
 import com.formkiq.client.model.VoidDocusignEnvelopeRequest;
 import com.formkiq.client.model.VoidDocusignEnvelopeResponse;
@@ -2825,6 +2826,529 @@ public class ESignatureApi {
     okhttp3.Call localVarCall = getDocusignEnvelopeAuditEventsValidateBeforeCall(documentId,
         envelopeId, siteId, artifactId, accountId, environment, _callback);
     Type localVarReturnType = new TypeToken<GetDocusignEnvelopeAuditEventsResponse>() {}.getType();
+    localVarApiClient.executeAsync(localVarCall, localVarReturnType, _callback);
+    return localVarCall;
+  }
+
+  /**
+   * Build call for recoverDocusignEnvelope
+   *
+   * @param documentId Document Identifier (required)
+   * @param envelopeId Docusign Envelope Id (required)
+   * @param siteId Site Identifier (optional)
+   * @param artifactId Artifact Document Identifier (optional)
+   * @param accountId Optional DocuSign account override for this request. When supplied, selects
+   *        the matching docusign or additionalDocusignAccounts configuration, authenticates with
+   *        its credentials, and uses the exact provider account and matching API base URI returned
+   *        by DocuSign. When omitted, retains existing behavior: use the default docusign
+   *        configuration and the first account returned for its identity. A configured
+   *        docusign.accountId does not implicitly set this parameter. Supply accountId separately
+   *        on each supported request that needs an override. Blank, unconfigured, or inaccessible
+   *        selections fail without falling back to another account. (optional)
+   * @param environment DocuSign environment. When omitted, defaults to the matching account&#39;s
+   *        configuration when accountId is supplied, otherwise to the default docusign
+   *        configuration. Required when the selected configuration has no default environment. Use
+   *        the environment in which the envelope was created. (optional)
+   * @param _callback Callback for upload/download progress
+   * @return Call to execute
+   * @throws ApiException If fail to serialize the request body object
+   * @http.response.details
+   *                        <table border="1">
+   *                        <caption>Response Details</caption>
+   *                        <tr>
+   *                        <td>Status Code</td>
+   *                        <td>Description</td>
+   *                        <td>Response Headers</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>200</td>
+   *                        <td>The signed PDF is stored and completion is recorded in FormKiQ</td>
+   *                        <td>* Access-Control-Allow-Origin - <br>
+   *                        * Access-Control-Allow-Methods - <br>
+   *                        * Access-Control-Allow-Headers - <br>
+   *                        * Cache-Control - Prevents caching of the recovery result <br>
+   *                        </td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>400</td>
+   *                        <td>Invalid parameters, missing DocuSign configuration, or blank,
+   *                        unconfigured, or inaccessible accountId.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>Authentication required</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>403</td>
+   *                        <td>Write access to the selected document or artifact is denied</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>404</td>
+   *                        <td>Document, artifact, or associated DocuSign envelope not found</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>409</td>
+   *                        <td>DocuSign has not completed the envelope, the stored signing state
+   *                        conflicts with recovery, or the target changed during recovery.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>429</td>
+   *                        <td>DocuSign rate limit exceeded</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>500</td>
+   *                        <td>FormKiQ could not store the signed PDF or record completion</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>502</td>
+   *                        <td>DocuSign authentication failure, upstream error, or invalid response
+   *                        </td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>504</td>
+   *                        <td>DocuSign request timed out</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        </table>
+   *                        DocuSign envelope document download API
+   * @see <a href=
+   *      "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopedocuments/get/">Recover
+   *      a completed DocuSign envelope&#39;s signed PDF Documentation</a>
+   */
+  public okhttp3.Call recoverDocusignEnvelopeCall(@javax.annotation.Nonnull String documentId,
+      @javax.annotation.Nonnull String envelopeId, @javax.annotation.Nullable String siteId,
+      @javax.annotation.Nullable String artifactId, @javax.annotation.Nullable String accountId,
+      @javax.annotation.Nullable DocusignEnvironment environment, final ApiCallback _callback)
+      throws ApiException {
+    String basePath = null;
+    // Operation Servers
+    String[] localBasePaths = new String[] {};
+
+    // Determine Base Path to Use
+    if (localCustomBaseUrl != null) {
+      basePath = localCustomBaseUrl;
+    } else if (localBasePaths.length > 0) {
+      basePath = localBasePaths[localHostIndex];
+    } else {
+      basePath = null;
+    }
+
+    Object localVarPostBody = null;
+
+    // create path and map variables
+    String localVarPath = "/esignature/docusign/{documentId}/envelopes/{envelopeId}/recover"
+        .replace("{" + "documentId" + "}", localVarApiClient.escapeString(documentId.toString()))
+        .replace("{" + "envelopeId" + "}", localVarApiClient.escapeString(envelopeId.toString()));
+
+    List<Pair> localVarQueryParams = new ArrayList<Pair>();
+    List<Pair> localVarCollectionQueryParams = new ArrayList<Pair>();
+    Map<String, String> localVarHeaderParams = new HashMap<String, String>();
+    Map<String, String> localVarCookieParams = new HashMap<String, String>();
+    Map<String, Object> localVarFormParams = new HashMap<String, Object>();
+
+    if (siteId != null) {
+      localVarQueryParams.addAll(localVarApiClient.parameterToPair("siteId", siteId));
+    }
+
+    if (artifactId != null) {
+      localVarQueryParams.addAll(localVarApiClient.parameterToPair("artifactId", artifactId));
+    }
+
+    if (accountId != null) {
+      localVarQueryParams.addAll(localVarApiClient.parameterToPair("accountId", accountId));
+    }
+
+    if (environment != null) {
+      localVarQueryParams.addAll(localVarApiClient.parameterToPair("environment", environment));
+    }
+
+    final String[] localVarAccepts = {"application/json"};
+    final String localVarAccept = localVarApiClient.selectHeaderAccept(localVarAccepts);
+    if (localVarAccept != null) {
+      localVarHeaderParams.put("Accept", localVarAccept);
+    }
+
+    final String[] localVarContentTypes = {};
+    final String localVarContentType =
+        localVarApiClient.selectHeaderContentType(localVarContentTypes);
+    if (localVarContentType != null) {
+      localVarHeaderParams.put("Content-Type", localVarContentType);
+    }
+
+    String[] localVarAuthNames = new String[] {"AWS4Auth"};
+    return localVarApiClient.buildCall(basePath, localVarPath, "POST", localVarQueryParams,
+        localVarCollectionQueryParams, localVarPostBody, localVarHeaderParams, localVarCookieParams,
+        localVarFormParams, localVarAuthNames, _callback);
+  }
+
+  @SuppressWarnings("rawtypes")
+  private okhttp3.Call recoverDocusignEnvelopeValidateBeforeCall(
+      @javax.annotation.Nonnull String documentId, @javax.annotation.Nonnull String envelopeId,
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String artifactId,
+      @javax.annotation.Nullable String accountId,
+      @javax.annotation.Nullable DocusignEnvironment environment, final ApiCallback _callback)
+      throws ApiException {
+    // verify the required parameter 'documentId' is set
+    if (documentId == null) {
+      throw new ApiException(
+          "Missing the required parameter 'documentId' when calling recoverDocusignEnvelope(Async)");
+    }
+
+    // verify the required parameter 'envelopeId' is set
+    if (envelopeId == null) {
+      throw new ApiException(
+          "Missing the required parameter 'envelopeId' when calling recoverDocusignEnvelope(Async)");
+    }
+
+    return recoverDocusignEnvelopeCall(documentId, envelopeId, siteId, artifactId, accountId,
+        environment, _callback);
+
+  }
+
+  /**
+   * Recover a completed DocuSign envelope&#39;s signed PDF Use this E-Signature add-on operation
+   * when the signed PDF or completion status is missing after signing. Requires write access to the
+   * selected document or artifact and a matching stored envelope ID. FormKiQ verifies that DocuSign
+   * reports the envelope as completed, retrieves the combined signed PDF when needed, and stores it
+   * before recording completion. Retrying a completed recovery returns success without duplicating
+   * the document version or signing history. Recovery preserves review and signing history and
+   * leaves agreement activation to a separate action. No webhook replay is required. Use the
+   * account that owns the envelope. An explicit accountId selects the matching site configuration
+   * and provider account for both DocuSign requests. When omitted, FormKiQ uses the default
+   * docusign configuration and the first account returned for that identity.
+   *
+   * @param documentId Document Identifier (required)
+   * @param envelopeId Docusign Envelope Id (required)
+   * @param siteId Site Identifier (optional)
+   * @param artifactId Artifact Document Identifier (optional)
+   * @param accountId Optional DocuSign account override for this request. When supplied, selects
+   *        the matching docusign or additionalDocusignAccounts configuration, authenticates with
+   *        its credentials, and uses the exact provider account and matching API base URI returned
+   *        by DocuSign. When omitted, retains existing behavior: use the default docusign
+   *        configuration and the first account returned for its identity. A configured
+   *        docusign.accountId does not implicitly set this parameter. Supply accountId separately
+   *        on each supported request that needs an override. Blank, unconfigured, or inaccessible
+   *        selections fail without falling back to another account. (optional)
+   * @param environment DocuSign environment. When omitted, defaults to the matching account&#39;s
+   *        configuration when accountId is supplied, otherwise to the default docusign
+   *        configuration. Required when the selected configuration has no default environment. Use
+   *        the environment in which the envelope was created. (optional)
+   * @return RecoverDocusignEnvelopeResponse
+   * @throws ApiException If fail to call the API, e.g. server error or cannot deserialize the
+   *         response body
+   * @http.response.details
+   *                        <table border="1">
+   *                        <caption>Response Details</caption>
+   *                        <tr>
+   *                        <td>Status Code</td>
+   *                        <td>Description</td>
+   *                        <td>Response Headers</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>200</td>
+   *                        <td>The signed PDF is stored and completion is recorded in FormKiQ</td>
+   *                        <td>* Access-Control-Allow-Origin - <br>
+   *                        * Access-Control-Allow-Methods - <br>
+   *                        * Access-Control-Allow-Headers - <br>
+   *                        * Cache-Control - Prevents caching of the recovery result <br>
+   *                        </td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>400</td>
+   *                        <td>Invalid parameters, missing DocuSign configuration, or blank,
+   *                        unconfigured, or inaccessible accountId.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>Authentication required</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>403</td>
+   *                        <td>Write access to the selected document or artifact is denied</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>404</td>
+   *                        <td>Document, artifact, or associated DocuSign envelope not found</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>409</td>
+   *                        <td>DocuSign has not completed the envelope, the stored signing state
+   *                        conflicts with recovery, or the target changed during recovery.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>429</td>
+   *                        <td>DocuSign rate limit exceeded</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>500</td>
+   *                        <td>FormKiQ could not store the signed PDF or record completion</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>502</td>
+   *                        <td>DocuSign authentication failure, upstream error, or invalid response
+   *                        </td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>504</td>
+   *                        <td>DocuSign request timed out</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        </table>
+   *                        DocuSign envelope document download API
+   * @see <a href=
+   *      "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopedocuments/get/">Recover
+   *      a completed DocuSign envelope&#39;s signed PDF Documentation</a>
+   */
+  public RecoverDocusignEnvelopeResponse recoverDocusignEnvelope(
+      @javax.annotation.Nonnull String documentId, @javax.annotation.Nonnull String envelopeId,
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String artifactId,
+      @javax.annotation.Nullable String accountId,
+      @javax.annotation.Nullable DocusignEnvironment environment) throws ApiException {
+    ApiResponse<RecoverDocusignEnvelopeResponse> localVarResp = recoverDocusignEnvelopeWithHttpInfo(
+        documentId, envelopeId, siteId, artifactId, accountId, environment);
+    return localVarResp.getData();
+  }
+
+  /**
+   * Recover a completed DocuSign envelope&#39;s signed PDF Use this E-Signature add-on operation
+   * when the signed PDF or completion status is missing after signing. Requires write access to the
+   * selected document or artifact and a matching stored envelope ID. FormKiQ verifies that DocuSign
+   * reports the envelope as completed, retrieves the combined signed PDF when needed, and stores it
+   * before recording completion. Retrying a completed recovery returns success without duplicating
+   * the document version or signing history. Recovery preserves review and signing history and
+   * leaves agreement activation to a separate action. No webhook replay is required. Use the
+   * account that owns the envelope. An explicit accountId selects the matching site configuration
+   * and provider account for both DocuSign requests. When omitted, FormKiQ uses the default
+   * docusign configuration and the first account returned for that identity.
+   *
+   * @param documentId Document Identifier (required)
+   * @param envelopeId Docusign Envelope Id (required)
+   * @param siteId Site Identifier (optional)
+   * @param artifactId Artifact Document Identifier (optional)
+   * @param accountId Optional DocuSign account override for this request. When supplied, selects
+   *        the matching docusign or additionalDocusignAccounts configuration, authenticates with
+   *        its credentials, and uses the exact provider account and matching API base URI returned
+   *        by DocuSign. When omitted, retains existing behavior: use the default docusign
+   *        configuration and the first account returned for its identity. A configured
+   *        docusign.accountId does not implicitly set this parameter. Supply accountId separately
+   *        on each supported request that needs an override. Blank, unconfigured, or inaccessible
+   *        selections fail without falling back to another account. (optional)
+   * @param environment DocuSign environment. When omitted, defaults to the matching account&#39;s
+   *        configuration when accountId is supplied, otherwise to the default docusign
+   *        configuration. Required when the selected configuration has no default environment. Use
+   *        the environment in which the envelope was created. (optional)
+   * @return ApiResponse&lt;RecoverDocusignEnvelopeResponse&gt;
+   * @throws ApiException If fail to call the API, e.g. server error or cannot deserialize the
+   *         response body
+   * @http.response.details
+   *                        <table border="1">
+   *                        <caption>Response Details</caption>
+   *                        <tr>
+   *                        <td>Status Code</td>
+   *                        <td>Description</td>
+   *                        <td>Response Headers</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>200</td>
+   *                        <td>The signed PDF is stored and completion is recorded in FormKiQ</td>
+   *                        <td>* Access-Control-Allow-Origin - <br>
+   *                        * Access-Control-Allow-Methods - <br>
+   *                        * Access-Control-Allow-Headers - <br>
+   *                        * Cache-Control - Prevents caching of the recovery result <br>
+   *                        </td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>400</td>
+   *                        <td>Invalid parameters, missing DocuSign configuration, or blank,
+   *                        unconfigured, or inaccessible accountId.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>Authentication required</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>403</td>
+   *                        <td>Write access to the selected document or artifact is denied</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>404</td>
+   *                        <td>Document, artifact, or associated DocuSign envelope not found</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>409</td>
+   *                        <td>DocuSign has not completed the envelope, the stored signing state
+   *                        conflicts with recovery, or the target changed during recovery.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>429</td>
+   *                        <td>DocuSign rate limit exceeded</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>500</td>
+   *                        <td>FormKiQ could not store the signed PDF or record completion</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>502</td>
+   *                        <td>DocuSign authentication failure, upstream error, or invalid response
+   *                        </td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>504</td>
+   *                        <td>DocuSign request timed out</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        </table>
+   *                        DocuSign envelope document download API
+   * @see <a href=
+   *      "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopedocuments/get/">Recover
+   *      a completed DocuSign envelope&#39;s signed PDF Documentation</a>
+   */
+  public ApiResponse<RecoverDocusignEnvelopeResponse> recoverDocusignEnvelopeWithHttpInfo(
+      @javax.annotation.Nonnull String documentId, @javax.annotation.Nonnull String envelopeId,
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String artifactId,
+      @javax.annotation.Nullable String accountId,
+      @javax.annotation.Nullable DocusignEnvironment environment) throws ApiException {
+    okhttp3.Call localVarCall = recoverDocusignEnvelopeValidateBeforeCall(documentId, envelopeId,
+        siteId, artifactId, accountId, environment, null);
+    Type localVarReturnType = new TypeToken<RecoverDocusignEnvelopeResponse>() {}.getType();
+    return localVarApiClient.execute(localVarCall, localVarReturnType);
+  }
+
+  /**
+   * Recover a completed DocuSign envelope&#39;s signed PDF (asynchronously) Use this E-Signature
+   * add-on operation when the signed PDF or completion status is missing after signing. Requires
+   * write access to the selected document or artifact and a matching stored envelope ID. FormKiQ
+   * verifies that DocuSign reports the envelope as completed, retrieves the combined signed PDF
+   * when needed, and stores it before recording completion. Retrying a completed recovery returns
+   * success without duplicating the document version or signing history. Recovery preserves review
+   * and signing history and leaves agreement activation to a separate action. No webhook replay is
+   * required. Use the account that owns the envelope. An explicit accountId selects the matching
+   * site configuration and provider account for both DocuSign requests. When omitted, FormKiQ uses
+   * the default docusign configuration and the first account returned for that identity.
+   *
+   * @param documentId Document Identifier (required)
+   * @param envelopeId Docusign Envelope Id (required)
+   * @param siteId Site Identifier (optional)
+   * @param artifactId Artifact Document Identifier (optional)
+   * @param accountId Optional DocuSign account override for this request. When supplied, selects
+   *        the matching docusign or additionalDocusignAccounts configuration, authenticates with
+   *        its credentials, and uses the exact provider account and matching API base URI returned
+   *        by DocuSign. When omitted, retains existing behavior: use the default docusign
+   *        configuration and the first account returned for its identity. A configured
+   *        docusign.accountId does not implicitly set this parameter. Supply accountId separately
+   *        on each supported request that needs an override. Blank, unconfigured, or inaccessible
+   *        selections fail without falling back to another account. (optional)
+   * @param environment DocuSign environment. When omitted, defaults to the matching account&#39;s
+   *        configuration when accountId is supplied, otherwise to the default docusign
+   *        configuration. Required when the selected configuration has no default environment. Use
+   *        the environment in which the envelope was created. (optional)
+   * @param _callback The callback to be executed when the API call finishes
+   * @return The request call
+   * @throws ApiException If fail to process the API call, e.g. serializing the request body object
+   * @http.response.details
+   *                        <table border="1">
+   *                        <caption>Response Details</caption>
+   *                        <tr>
+   *                        <td>Status Code</td>
+   *                        <td>Description</td>
+   *                        <td>Response Headers</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>200</td>
+   *                        <td>The signed PDF is stored and completion is recorded in FormKiQ</td>
+   *                        <td>* Access-Control-Allow-Origin - <br>
+   *                        * Access-Control-Allow-Methods - <br>
+   *                        * Access-Control-Allow-Headers - <br>
+   *                        * Cache-Control - Prevents caching of the recovery result <br>
+   *                        </td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>400</td>
+   *                        <td>Invalid parameters, missing DocuSign configuration, or blank,
+   *                        unconfigured, or inaccessible accountId.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>Authentication required</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>403</td>
+   *                        <td>Write access to the selected document or artifact is denied</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>404</td>
+   *                        <td>Document, artifact, or associated DocuSign envelope not found</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>409</td>
+   *                        <td>DocuSign has not completed the envelope, the stored signing state
+   *                        conflicts with recovery, or the target changed during recovery.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>429</td>
+   *                        <td>DocuSign rate limit exceeded</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>500</td>
+   *                        <td>FormKiQ could not store the signed PDF or record completion</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>502</td>
+   *                        <td>DocuSign authentication failure, upstream error, or invalid response
+   *                        </td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>504</td>
+   *                        <td>DocuSign request timed out</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        </table>
+   *                        DocuSign envelope document download API
+   * @see <a href=
+   *      "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopedocuments/get/">Recover
+   *      a completed DocuSign envelope&#39;s signed PDF Documentation</a>
+   */
+  public okhttp3.Call recoverDocusignEnvelopeAsync(@javax.annotation.Nonnull String documentId,
+      @javax.annotation.Nonnull String envelopeId, @javax.annotation.Nullable String siteId,
+      @javax.annotation.Nullable String artifactId, @javax.annotation.Nullable String accountId,
+      @javax.annotation.Nullable DocusignEnvironment environment,
+      final ApiCallback<RecoverDocusignEnvelopeResponse> _callback) throws ApiException {
+
+    okhttp3.Call localVarCall = recoverDocusignEnvelopeValidateBeforeCall(documentId, envelopeId,
+        siteId, artifactId, accountId, environment, _callback);
+    Type localVarReturnType = new TypeToken<RecoverDocusignEnvelopeResponse>() {}.getType();
     localVarApiClient.executeAsync(localVarCall, localVarReturnType, _callback);
     return localVarCall;
   }

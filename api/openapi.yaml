@@ -8488,6 +8488,144 @@ paths:
       x-content-type: application/json
       x-accepts:
       - application/json
+  /esignature/docusign/{documentId}/envelopes/{envelopeId}/recover:
+    post:
+      description: "Use this E-Signature add-on operation when the signed PDF or completion\
+        \ status is missing after signing. Requires write access to the selected document\
+        \ or artifact and a matching stored envelope ID. FormKiQ verifies that DocuSign\
+        \ reports the envelope as completed, retrieves the combined signed PDF when\
+        \ needed, and stores it before recording completion. Retrying a completed\
+        \ recovery returns success without duplicating the document version or signing\
+        \ history. Recovery preserves review and signing history and leaves agreement\
+        \ activation to a separate action. No webhook replay is required. Use the\
+        \ account that owns the envelope. An explicit accountId selects the matching\
+        \ site configuration and provider account for both DocuSign requests. When\
+        \ omitted, FormKiQ uses the default docusign configuration and the first account\
+        \ returned for that identity."
+      externalDocs:
+        description: DocuSign envelope document download API
+        url: https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopedocuments/get/
+      operationId: RecoverDocusignEnvelope
+      parameters:
+      - description: Site Identifier
+        explode: true
+        in: query
+        name: siteId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: Document Identifier
+        explode: false
+        in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: Artifact Document Identifier
+        explode: true
+        in: query
+        name: artifactId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: Docusign Envelope Id
+        explode: false
+        in: path
+        name: envelopeId
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: "Optional DocuSign account override for this request. When supplied,\
+          \ selects the matching docusign or additionalDocusignAccounts configuration,\
+          \ authenticates with its credentials, and uses the exact provider account\
+          \ and matching API base URI returned by DocuSign. When omitted, retains\
+          \ existing behavior: use the default docusign configuration and the first\
+          \ account returned for its identity. A configured docusign.accountId does\
+          \ not implicitly set this parameter. Supply accountId separately on each\
+          \ supported request that needs an override. Blank, unconfigured, or inaccessible\
+          \ selections fail without falling back to another account."
+        example: a1111111-b222-4333-8444-e55555555555
+        explode: true
+        in: query
+        name: accountId
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: "DocuSign environment. When omitted, defaults to the matching\
+          \ account's configuration when accountId is supplied, otherwise to the default\
+          \ docusign configuration. Required when the selected configuration has no\
+          \ default environment. Use the environment in which the envelope was created."
+        explode: true
+        in: query
+        name: environment
+        required: false
+        schema:
+          $ref: "#/components/schemas/DocusignEnvironment"
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                status: completed
+              schema:
+                $ref: "#/components/schemas/RecoverDocusignEnvelopeResponse"
+          description: The signed PDF is stored and completion is recorded in FormKiQ
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: "#/components/headers/AccessControlAllowOrigin"
+            Access-Control-Allow-Methods:
+              $ref: "#/components/headers/AccessControlAllowMethods"
+            Access-Control-Allow-Headers:
+              $ref: "#/components/headers/AccessControlAllowHeaders"
+            Cache-Control:
+              description: Prevents caching of the recovery result
+              explode: false
+              schema:
+                enum:
+                - no-store
+                type: string
+              style: simple
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorsResponse"
+          description: "Invalid parameters, missing DocuSign configuration, or blank,\
+            \ unconfigured, or inaccessible accountId."
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access to the selected document or artifact is denied
+        "404":
+          description: "Document, artifact, or associated DocuSign envelope not found"
+        "409":
+          description: "DocuSign has not completed the envelope, the stored signing\
+            \ state conflicts with recovery, or the target changed during recovery."
+        "429":
+          description: DocuSign rate limit exceeded
+        "500":
+          description: FormKiQ could not store the signed PDF or record completion
+        "502":
+          description: "DocuSign authentication failure, upstream error, or invalid\
+            \ response"
+        "504":
+          description: DocuSign request timed out
+      security:
+      - ApiAuthorization: []
+      summary: Recover a completed DocuSign envelope's signed PDF
+      tags:
+      - E-Signature
+      x-formkiq-required-permission: WRITE_E_SIGNATURE
+      x-amazon-apigateway-integration:
+        $ref: "#/components/x-amazon-apigateway-integrations/esignatureLambdaApi200"
+      x-accepts:
+      - application/json
   /esignature/docusign/{documentId}/envelopes/{envelopeId}/void:
     post:
       description: "Cancels an in-progress DocuSign envelope; available as an Add-On\
@@ -27831,6 +27969,19 @@ components:
           type: string
       required:
       - recipientId
+      - status
+      type: object
+    RecoverDocusignEnvelopeResponse:
+      example:
+        status: completed
+      properties:
+        status:
+          description: Signing status recorded in FormKiQ after successful recovery
+          enum:
+          - completed
+          example: completed
+          type: string
+      required:
       - status
       type: object
     VoidDocusignEnvelopeRequest:
