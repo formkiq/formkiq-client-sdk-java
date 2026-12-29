@@ -263,7 +263,7 @@ No authorization required
 
 Send a test notification
 
-Queues a test email using the site&#39;s saved notification configuration
+Submit one email using the site&#39;s latest saved SMTP or SES configuration. Requires site administrator access. A 200 response confirms provider acceptance, not inbox delivery. This replaces the previous 202 queue acknowledgement. If the outcome is UNKNOWN, check for the email before submitting another test.
 
 ### Example
 ```java
@@ -322,8 +322,12 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-| **202** | Test notification queued |  * Access-Control-Allow-Origin -  <br>  * Access-Control-Allow-Methods -  <br>  * Access-Control-Allow-Headers -  <br>  |
+| **200** | Email accepted by the configured provider |  * Access-Control-Allow-Origin -  <br>  * Access-Control-Allow-Methods -  <br>  * Access-Control-Allow-Headers -  <br>  |
 | **400** | Invalid request or notification configuration |  -  |
+| **401** | The caller is unauthorized for the site |  -  |
+| **422** | The configured provider could not submit the message |  -  |
+| **502** | Worker invocation or upstream service failure |  -  |
+| **504** | The request timed out before provider acceptance could be confirmed |  -  |
 
 <a id="addOpenSearchRestoreSnapshot"></a>
 # **addOpenSearchRestoreSnapshot**

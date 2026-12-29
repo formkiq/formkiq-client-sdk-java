@@ -7,6 +7,8 @@
 
 * `ACCESS_CONTROL` (value: `"ACCESS_CONTROL"`)
 
+* `ANALYTICS` (value: `"ANALYTICS"`)
+
 * `ATTRIBUTES` (value: `"ATTRIBUTES"`)
 
 * `DOCUMENT_ACTIONS` (value: `"DOCUMENT_ACTIONS"`)

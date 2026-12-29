@@ -28,7 +28,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   title: FormKiQ API JWT
-  version: 1.19.3
+  version: 1.20.0
   x-logo:
     url: https://docs.formkiq.com/docs/latest/_images/formkiq-logo.png
     backgroundColor: "#FFFFFF"
@@ -485,6 +485,232 @@ paths:
       x-formkiq-required-permission: GOVERN_USER_ACTIVITIES
       x-amazon-apigateway-integration:
         $ref: "#/components/x-amazon-apigateway-integrations/lambdaApi200"
+      x-accepts:
+      - application/json
+  /analytics/search:
+    post:
+      description: |-
+        Requires the Exasift module and the READ_ANALYTICS permission for this site.
+        The READ umbrella grant includes READ_ANALYTICS automatically. READ_DOCUMENTS
+        alone is insufficient. Existing site, document and field restrictions apply
+        to every table, including filters, counts and joins.
+        The service rejects queries whose access restrictions cannot be enforced.
+
+        Search the latest committed stream data for one site. The index can lag writes.
+        Historical documents and assignments predating stream coverage may be absent.
+        Counts and totals describe indexed rows only. Deleted and inaccessible documents
+        and their assignments are excluded. Use documentId to identify a FormKiQ document.
+
+        Send an Exasift v2 query with logical table names. FormKiQ resolves the database
+        from siteId. Physical table names, database IDs and internal read views are unavailable.
+        Only rows paginate. To resume, repeat the query with page.continuationToken and
+        optionally change page.size. Authorization is checked again on each request.
+        Each page uses current committed data, so edits can change later pages.
+      operationId: SearchAnalytics
+      parameters:
+      - description: Site Identifier
+        explode: true
+        in: query
+        name: siteId
+        required: false
+        schema:
+          type: string
+        style: form
+      requestBody:
+        content:
+          application/json:
+            examples:
+              documents:
+                summary: Count documents and sum bytes by content type
+                value:
+                  table: documents
+                  result: groups
+                  groupBy:
+                  - contentType
+                  aggregates:
+                  - op: count
+                    as: documentCount
+                  - op: sum
+                    column: contentLength
+                    as: totalBytes
+              attributes:
+                summary: Find invoice amounts over 1000
+                value:
+                  table: documentAttributes
+                  select:
+                  - documentId
+                  - numberValue
+                  where:
+                    and:
+                    - eq:
+                        key: invoiceAmount
+                    - gt:
+                        numberValue: 1000
+                  page:
+                    size: 25
+              tags:
+                summary: Count sales department tag assignments
+                value:
+                  table: documentTags
+                  result: count
+                  where:
+                    and:
+                    - eq:
+                        key: department
+                    - eq:
+                        value: sales
+              total:
+                summary: Sum document sizes
+                value:
+                  table: documents
+                  result: aggregate
+                  aggregates:
+                  - op: sum
+                    column: contentLength
+                    as: totalBytes
+              joined:
+                summary: Find PDF invoice amounts in the sales department
+                value:
+                  table: documents
+                  alias: d
+                  joins:
+                  - type: inner
+                    table: documentAttributes
+                    alias: a
+                    "on":
+                      left: d.documentId
+                      right: a.documentId
+                  - type: inner
+                    table: documentTags
+                    alias: t
+                    "on":
+                      left: d.documentId
+                      right: t.documentId
+                  select:
+                  - d.documentId
+                  - d.path
+                  - a.numberValue
+                  where:
+                    and:
+                    - eq:
+                        d.contentType: application/pdf
+                    - eq:
+                        a.key: invoiceAmount
+                    - eq:
+                        t.key: department
+                    - eq:
+                        t.value: sales
+            schema:
+              $ref: "#/components/schemas/SearchAnalyticsRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                documents:
+                  value:
+                    columns:
+                      contentType: UTF8
+                      documentCount: INT64
+                      totalBytes: DECIMAL
+                    groups:
+                    - keys:
+                        contentType: application/pdf
+                      aggregates:
+                        documentCount: "2"
+                        totalBytes: "12288"
+                    returnedCount: 1
+                attributes:
+                  value:
+                    columns:
+                      documentId: UTF8
+                      numberValue: FLOAT64
+                    rows:
+                    - id: attr-1
+                      values:
+                        documentId: D1
+                        numberValue: 1250.5
+                    returnedCount: 1
+                    hasMore: false
+                tags:
+                  value:
+                    count: "2"
+                total:
+                  value:
+                    columns:
+                      totalBytes: DECIMAL
+                    aggregates:
+                      totalBytes: "12288"
+                joined:
+                  value:
+                    columns:
+                      d.documentId: UTF8
+                      d.path: UTF8
+                      a.numberValue: FLOAT64
+                    rows:
+                    - id: doc-1
+                      joinedIds:
+                        a: attr-1
+                        t: tag-1
+                      values:
+                        d.documentId: D1
+                        d.path: invoice.pdf
+                        a.numberValue: 1250.5
+                    - id: doc-2
+                      joinedIds:
+                        a: attr-2
+                        t: tag-2
+                      values:
+                        d.documentId: D2
+                        d.path: receipt.pdf
+                        a.numberValue: 600
+                    returnedCount: 2
+                    hasMore: false
+              schema:
+                $ref: "#/components/schemas/SearchAnalyticsResponse"
+          description: "One page of rows or a complete count, aggregate or grouped\
+            \ result."
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: "#/components/headers/AccessControlAllowOrigin"
+            Access-Control-Allow-Methods:
+              $ref: "#/components/headers/AccessControlAllowMethods"
+            Access-Control-Allow-Headers:
+              $ref: "#/components/headers/AccessControlAllowHeaders"
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorsResponse"
+          description: "Invalid query, table, column, type, join or continuation."
+        "401":
+          description: Authentication required.
+        "403":
+          description: "Missing permission, inaccessible data or a query whose access\
+            \ scope cannot be enforced."
+        "410":
+          description: Read deadline or continuation expired.
+        "413":
+          description: "Request, result or sort key exceeds a configured limit."
+        "429":
+          description: Request or concurrency limit reached.
+        "500":
+          description: Internal error processing the query.
+        "503":
+          description: "A referenced table is uninitialized, ingestion is impaired\
+            \ or storage is unavailable."
+        "504":
+          description: Gateway timeout.
+      security:
+      - ApiAuthorization: []
+      summary: "Query documents, attributes and tags"
+      tags:
+      - Analytics
+      x-formkiq-required-permission: READ_ANALYTICS
+      x-amazon-apigateway-integration:
+        $ref: "#/components/x-amazon-apigateway-integrations/exasiftLambdaApi200"
+      x-content-type: application/json
       x-accepts:
       - application/json
   /attributes:
@@ -10393,6 +10619,12 @@ paths:
                     roleTypes:
                     - name: READ
                       groups:
+                      - name: ANALYTICS
+                        label: Analytics
+                        permissions:
+                        - name: READ_ANALYTICS
+                          description: "Query document metadata, attributes and tags\
+                            \ with Exasift."
                       - name: DOCUMENTS
                         label: Documents
                         permissions:
@@ -13942,7 +14174,11 @@ paths:
       - application/json
   /sites/{siteId}/configuration/notification/test:
     post:
-      description: Queues a test email using the site's saved notification configuration
+      description: "Submit one email using the site's latest saved SMTP or SES configuration.\
+        \ Requires site administrator access. A 200 response confirms provider acceptance,\
+        \ not inbox delivery. This replaces the previous 202 queue acknowledgement.\
+        \ If the outcome is UNKNOWN, check for the email before submitting another\
+        \ test."
       operationId: AddNotificationTest
       parameters:
       - description: Site Identifier
@@ -13960,12 +14196,12 @@ paths:
               $ref: "#/components/schemas/AddNotificationTestRequest"
         required: true
       responses:
-        "202":
+        "200":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddNotificationTestResponse"
-          description: Test notification queued
+          description: Email accepted by the configured provider
           headers:
             Access-Control-Allow-Origin:
               $ref: "#/components/headers/AccessControlAllowOrigin"
@@ -13979,6 +14215,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
           description: Invalid request or notification configuration
+        "401":
+          description: The caller is unauthorized for the site
+        "422":
+          content:
+            application/json:
+              example:
+                status: FAILED
+                errorCode: SMTP_AUTHENTICATION_FAILED
+                message: The SMTP server rejected the login. Verify the username and
+                  password in the configured secret.
+                smtpResponseCode: 535
+              schema:
+                $ref: "#/components/schemas/NotificationTestErrorResponse"
+          description: The configured provider could not submit the message
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationTestErrorResponse"
+          description: Worker invocation or upstream service failure
+        "504":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationTestErrorResponse"
+          description: The request timed out before provider acceptance could be confirmed
       security:
       - ApiAuthorization: []
       summary: Send a test notification
@@ -17387,6 +17649,779 @@ components:
           description: Reason supplied when the delegation token was generated
           type: string
       type: object
+    AnalyticsTable:
+      description: |-
+        documents has one row per active document. Public UTF8 columns are siteId,
+        documentId, path, width, height, deepLinkPath, resourceType, insertedDate,
+        lastModifiedDate, deletedDate, checksum, checksumType, artifactId,
+        promotedArtifactId, artifactCategory, contentType, userId, version, versionKey,
+        s3version, belongsToDocumentId and metadata. The metadata column encodes the
+        DocumentMetadata array as JSON text. It does not support nested predicates.
+        contentLength is INT64 and hasArtifacts is BOOLEAN.
+
+        documentAttributes has one row per scalar value or key-only assignment.
+        UTF8 columns are documentId, key, valueType, stringValue and dateValue.
+        numberValue is FLOAT64 and booleanValue is BOOLEAN. Only STRING, NUMBER,
+        BOOLEAN, DATE and KEY_ONLY are indexed. Unused value columns are omitted
+        from the row's values object.
+        Complex attributes do not contribute to rows, counts or aggregates.
+
+        documentTags has one row per USERDEFINED or SYSTEMDEFINED assignment.
+        UTF8 columns are documentId, key, value and type. Composite tags are excluded.
+      enum:
+      - documents
+      - documentAttributes
+      - documentTags
+      type: string
+    SearchAnalyticsRequest:
+      additionalProperties: false
+      description: |-
+        Field and table names are case-sensitive. Omit optional properties instead of
+        sending null. Unknown and duplicate properties are rejected. Each matching
+        combination of joined rows contributes independently to counts and totals.
+      example:
+        table: documents
+        alias: alias
+        result: rows
+        select:
+        - select
+        - select
+        joins:
+        - table: null
+          alias: alias
+          type: inner
+          "on":
+            left: left
+            right: right
+        - table: null
+          alias: alias
+          type: inner
+          "on":
+            left: left
+            right: right
+        - table: null
+          alias: alias
+          type: inner
+          "on":
+            left: left
+            right: right
+        - table: null
+          alias: alias
+          type: inner
+          "on":
+            left: left
+            right: right
+        - table: null
+          alias: alias
+          type: inner
+          "on":
+            left: left
+            right: right
+        where:
+          eq:
+            key: AnalyticsOperand
+          neq:
+            key: null
+          gt:
+            key: null
+          gte:
+            key: null
+          lt:
+            key: null
+          lte:
+            key: null
+          begins_with:
+            key: null
+          in:
+            key:
+            - null
+            - null
+          not_in:
+            key:
+            - null
+            - null
+          is_null: is_null
+          is_not_null: is_not_null
+          and:
+          - null
+          - null
+          or:
+          - null
+          - null
+        orderBy:
+        - column: column
+          direction: asc
+          nulls: last
+        - column: column
+          direction: asc
+          nulls: last
+        - column: column
+          direction: asc
+          nulls: last
+        - column: column
+          direction: asc
+          nulls: last
+        - column: column
+          direction: asc
+          nulls: last
+        offset: offset
+        limit: limit
+        page:
+          size: 81
+          continuationToken: continuationToken
+        aggregates:
+        - op: count
+          as: as
+          column: column
+        - op: count
+          as: as
+          column: column
+        - op: count
+          as: as
+          column: column
+        - op: count
+          as: as
+          column: column
+        - op: count
+          as: as
+          column: column
+        groupBy:
+        - groupBy
+        - groupBy
+        - groupBy
+        - groupBy
+        - groupBy
+        having:
+          eq:
+            key: null
+          neq:
+            key: null
+          gt:
+            key: null
+          gte:
+            key: null
+          lt:
+            key: null
+          lte:
+            key: null
+          is_null: is_null
+          is_not_null: is_not_null
+          and:
+          - null
+          - null
+          or:
+          - null
+          - null
+      not:
+        not:
+          $ref: "#/components/schemas/SearchAnalyticsRequest_not_not"
+      properties:
+        table:
+          $ref: "#/components/schemas/AnalyticsTable"
+        alias:
+          description: Unique alias of up to 255 UTF-8 bytes. Defaults to the table
+            name.
+          maxLength: 255
+          pattern: "^[^.]+$"
+          type: string
+        result:
+          default: rows
+          enum:
+          - rows
+          - count
+          - aggregate
+          - groups
+          type: string
+        select:
+          description: |-
+            Public columns or alias.column references. Omit for all authorized columns.
+            An empty array returns only row identities. Count validates but ignores
+            the projection. Aggregate and grouped queries omit select.
+          items:
+            minLength: 1
+            type: string
+          type: array
+          uniqueItems: true
+        joins:
+          description: Ordered joins within this site. Use a distinct alias for each
+            table occurrence.
+          items:
+            $ref: "#/components/schemas/AnalyticsJoin"
+          maxItems: 8
+          type: array
+        where:
+          $ref: "#/components/schemas/AnalyticsFilter"
+        orderBy:
+          items:
+            $ref: "#/components/schemas/AnalyticsSort"
+          maxItems: 8
+          type: array
+        offset:
+          description: Decimal string from 0 to 9223372036854775807. Offset skips
+            once and limit applies across pages.
+          pattern: "^(0|[1-9][0-9]*)$"
+          type: string
+        limit:
+          description: Decimal string from 0 to 9223372036854775807. Offset skips
+            once and limit applies across pages.
+          pattern: "^(0|[1-9][0-9]*)$"
+          type: string
+        page:
+          $ref: "#/components/schemas/AnalyticsPage"
+        aggregates:
+          items:
+            $ref: "#/components/schemas/AnalyticsAggregate"
+          maxItems: 32
+          minItems: 1
+          type: array
+        groupBy:
+          items:
+            minLength: 1
+            type: string
+          maxItems: 8
+          minItems: 1
+          type: array
+          uniqueItems: true
+        having:
+          $ref: "#/components/schemas/AnalyticsHaving"
+      required:
+      - table
+      type: object
+    AnalyticsUnsignedInteger:
+      description: Decimal string from 0 to 9223372036854775807. Offset skips once
+        and limit applies across pages.
+      pattern: "^(0|[1-9][0-9]*)$"
+      type: string
+    AnalyticsAlias:
+      description: Unique alias of up to 255 UTF-8 bytes. Defaults to the table name.
+      maxLength: 255
+      pattern: "^[^.]+$"
+      type: string
+    AnalyticsJoin:
+      additionalProperties: false
+      example:
+        table: null
+        alias: alias
+        type: inner
+        "on":
+          left: left
+          right: right
+      properties:
+        table:
+          $ref: "#/components/schemas/AnalyticsTable"
+        alias:
+          description: Unique alias of up to 255 UTF-8 bytes. Defaults to the table
+            name.
+          maxLength: 255
+          pattern: "^[^.]+$"
+          type: string
+        type:
+          enum:
+          - inner
+          - left
+          type: string
+        "on":
+          $ref: "#/components/schemas/AnalyticsJoin_on"
+      required:
+      - "on"
+      - table
+      - type
+      type: object
+    AnalyticsPage:
+      additionalProperties: false
+      description: Rows only. The response byte limit can reduce the number of rows
+        returned.
+      example:
+        size: 81
+        continuationToken: continuationToken
+      properties:
+        size:
+          default: 100
+          maximum: 1000
+          minimum: 1
+          type: integer
+        continuationToken:
+          description: "Opaque continuation from the previous response for this site,\
+            \ authorization scope and query."
+          maxLength: 16384
+          minLength: 1
+          type: string
+      type: object
+    AnalyticsSort:
+      additionalProperties: false
+      example:
+        column: column
+        direction: asc
+        nulls: last
+      properties:
+        column:
+          description: "Source column, or a grouping key or aggregate alias for grouped\
+            \ results."
+          minLength: 1
+          type: string
+        direction:
+          default: asc
+          enum:
+          - asc
+          - desc
+          type: string
+        nulls:
+          default: last
+          enum:
+          - first
+          - last
+          type: string
+      required:
+      - column
+      type: object
+    AnalyticsAggregate:
+      additionalProperties: false
+      description: |-
+        Count without a column counts rows, otherwise it counts non-null values.
+        Other operations require a column and ignore nulls. Sum and avg require
+        a numeric column. INT64 sums and averages return DECIMAL strings.
+      example:
+        op: count
+        as: as
+        column: column
+      not:
+        not:
+          $ref: "#/components/schemas/AnalyticsAggregate_not_not"
+      properties:
+        op:
+          enum:
+          - count
+          - sum
+          - avg
+          - min
+          - max
+          type: string
+        as:
+          description: Unique output label up to 255 UTF-8 bytes.
+          maxLength: 255
+          minLength: 1
+          type: string
+        column:
+          minLength: 1
+          type: string
+      required:
+      - as
+      - op
+      type: object
+    AnalyticsOperand:
+      description: |-
+        Match the column type. Use strings for UTF8, INT64, Base64 BINARY and exact
+        DECIMAL values, JSON numbers for finite FLOAT64 and booleans for BOOLEAN.
+        Non-finite FLOAT64 values use the strings NaN, Infinity and -Infinity.
+      oneOf:
+      - type: string
+      - format: double
+        type: number
+      - type: boolean
+    AnalyticsComparison:
+      additionalProperties:
+        $ref: "#/components/schemas/AnalyticsOperand"
+      description: One column or alias.column reference mapped to its comparison value.
+      maxProperties: 1
+      minProperties: 1
+      type: object
+    AnalyticsMembership:
+      additionalProperties:
+        items:
+          $ref: "#/components/schemas/AnalyticsOperand"
+        minItems: 1
+        type: array
+      maxProperties: 1
+      minProperties: 1
+      type: object
+    AnalyticsFilter:
+      additionalProperties: false
+      description: |-
+        Use one operator per node. Ranges require numeric columns. begins_with accepts
+        UTF8. Both neq and not_in exclude null values. Use explicit null tests.
+      example:
+        eq:
+          key: AnalyticsOperand
+        neq:
+          key: null
+        gt:
+          key: null
+        gte:
+          key: null
+        lt:
+          key: null
+        lte:
+          key: null
+        begins_with:
+          key: null
+        in:
+          key:
+          - null
+          - null
+        not_in:
+          key:
+          - null
+          - null
+        is_null: is_null
+        is_not_null: is_not_null
+        and:
+        - null
+        - null
+        or:
+        - null
+        - null
+      maxProperties: 1
+      minProperties: 1
+      properties:
+        eq:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        neq:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        gt:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        gte:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        lt:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        lte:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        begins_with:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        in:
+          additionalProperties:
+            items:
+              $ref: "#/components/schemas/AnalyticsOperand"
+            minItems: 1
+            type: array
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        not_in:
+          additionalProperties:
+            items:
+              $ref: "#/components/schemas/AnalyticsOperand"
+            minItems: 1
+            type: array
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        is_null:
+          minLength: 1
+          type: string
+        is_not_null:
+          minLength: 1
+          type: string
+        and:
+          items:
+            $ref: "#/components/schemas/AnalyticsFilter"
+          minItems: 1
+          type: array
+        or:
+          items:
+            $ref: "#/components/schemas/AnalyticsFilter"
+          minItems: 1
+          type: array
+      type: object
+    AnalyticsHaving:
+      additionalProperties: false
+      description: |-
+        Filter grouping keys and named aggregate results after aggregation. Each node
+        has one operator. Combine comparisons using 'and' or 'or'.
+      example:
+        eq:
+          key: null
+        neq:
+          key: null
+        gt:
+          key: null
+        gte:
+          key: null
+        lt:
+          key: null
+        lte:
+          key: null
+        is_null: is_null
+        is_not_null: is_not_null
+        and:
+        - null
+        - null
+        or:
+        - null
+        - null
+      maxProperties: 1
+      minProperties: 1
+      properties:
+        eq:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        neq:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        gt:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        gte:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        lt:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        lte:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsOperand"
+          description: One column or alias.column reference mapped to its comparison
+            value.
+          maxProperties: 1
+          minProperties: 1
+          type: object
+        is_null:
+          minLength: 1
+          type: string
+        is_not_null:
+          minLength: 1
+          type: string
+        and:
+          items:
+            $ref: "#/components/schemas/AnalyticsHaving"
+          minItems: 1
+          type: array
+        or:
+          items:
+            $ref: "#/components/schemas/AnalyticsHaving"
+          minItems: 1
+          type: array
+      type: object
+    AnalyticsValues:
+      additionalProperties:
+        $ref: "#/components/schemas/AnalyticsValues_value"
+      description: |-
+        Maps output labels to non-null scalar values. Decode each value using columns.
+        INT64 and DECIMAL are strings. Omit null-valued properties from row values,
+        group keys and aggregates, including unmatched columns of a left join.
+        Preserve false, zero and empty strings. A required map with no non-null values
+        is returned as an empty object.
+      type: object
+    AnalyticsRow:
+      additionalProperties: false
+      example:
+        id: id
+        joinedIds:
+          key: joinedIds
+        values:
+          key: AnalyticsValues_value
+      properties:
+        id:
+          description: Opaque primary row identifier. Select documentId to reference
+            a FormKiQ document.
+          maxLength: 256
+          minLength: 1
+          type: string
+        joinedIds:
+          additionalProperties:
+            maxLength: 256
+            minLength: 1
+            type: string
+          description: Matched secondary aliases and their opaque row identifiers.
+          minProperties: 1
+          type: object
+        values:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsValues_value"
+          description: |-
+            Maps output labels to non-null scalar values. Decode each value using columns.
+            INT64 and DECIMAL are strings. Omit null-valued properties from row values,
+            group keys and aggregates, including unmatched columns of a left join.
+            Preserve false, zero and empty strings. A required map with no non-null values
+            is returned as an empty object.
+          type: object
+      required:
+      - id
+      - values
+      type: object
+    AnalyticsGroup:
+      additionalProperties: false
+      example:
+        keys:
+          key: null
+        aggregates:
+          key: null
+      properties:
+        keys:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsValues_value"
+          description: |-
+            Maps output labels to non-null scalar values. Decode each value using columns.
+            INT64 and DECIMAL are strings. Omit null-valued properties from row values,
+            group keys and aggregates, including unmatched columns of a left join.
+            Preserve false, zero and empty strings. A required map with no non-null values
+            is returned as an empty object.
+          type: object
+        aggregates:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsValues_value"
+          description: |-
+            Maps output labels to non-null scalar values. Decode each value using columns.
+            INT64 and DECIMAL are strings. Omit null-valued properties from row values,
+            group keys and aggregates, including unmatched columns of a left join.
+            Preserve false, zero and empty strings. A required map with no non-null values
+            is returned as an empty object.
+          type: object
+      required:
+      - aggregates
+      - keys
+      type: object
+    SearchAnalyticsResponse:
+      additionalProperties: false
+      description: |-
+        Exactly one result shape is returned. Count is a decimal string. Only row
+        results include hasMore and only non-final pages include continuationToken.
+      example:
+        columns:
+          key: BOOLEAN
+        rows:
+        - id: id
+          joinedIds:
+            key: joinedIds
+          values:
+            key: AnalyticsValues_value
+        - id: id
+          joinedIds:
+            key: joinedIds
+          values:
+            key: AnalyticsValues_value
+        returnedCount: 0
+        hasMore: true
+        continuationToken: continuationToken
+        count: count
+        aggregates:
+          key: null
+        groups:
+        - keys:
+            key: null
+          aggregates:
+            key: null
+        - keys:
+            key: null
+          aggregates:
+            key: null
+      not:
+        not:
+          $ref: "#/components/schemas/SearchAnalyticsResponse_not_not"
+      properties:
+        columns:
+          additionalProperties:
+            enum:
+            - BOOLEAN
+            - INT64
+            - FLOAT64
+            - UTF8
+            - BINARY
+            - DECIMAL
+            type: string
+          description: |-
+            Includes every output label and type, even when its value is omitted
+            from every result. DECIMAL is available only for aggregate results.
+          type: object
+        rows:
+          items:
+            $ref: "#/components/schemas/AnalyticsRow"
+          type: array
+        returnedCount:
+          description: Number of rows in this page or groups returned.
+          minimum: 0
+          type: integer
+        hasMore:
+          type: boolean
+        continuationToken:
+          minLength: 1
+          type: string
+        count:
+          description: Decimal string from 0 to 9223372036854775807. Offset skips
+            once and limit applies across pages.
+          pattern: "^(0|[1-9][0-9]*)$"
+          type: string
+        aggregates:
+          additionalProperties:
+            $ref: "#/components/schemas/AnalyticsValues_value"
+          description: |-
+            Maps output labels to non-null scalar values. Decode each value using columns.
+            INT64 and DECIMAL are strings. Omit null-valued properties from row values,
+            group keys and aggregates, including unmatched columns of a left join.
+            Preserve false, zero and empty strings. A required map with no non-null values
+            is returned as an empty object.
+          type: object
+        groups:
+          items:
+            $ref: "#/components/schemas/AnalyticsGroup"
+          type: array
+      type: object
     GetAttributesResponse:
       example:
         next: next
@@ -18505,7 +19540,6 @@ components:
           $ref: "#/components/schemas/ReindexTarget"
       type: object
     DocumentsCompressRequest:
-      anyOf: []
       example:
         documentIds:
         - documentIds
@@ -26078,7 +27112,6 @@ components:
     DocusignInitialHereTab:
       allOf:
       - nullable: true
-        oneOf: []
       - properties:
           anchorString:
             description: Text used to locate the tab. Every matching occurrence creates
@@ -26173,7 +27206,6 @@ components:
     DocusignDateSignedTab:
       allOf:
       - nullable: true
-        oneOf: []
       - properties:
           anchorString:
             description: Text used to locate the tab. Every matching occurrence creates
@@ -26291,7 +27323,6 @@ components:
     DocusignDateTab:
       allOf:
       - nullable: true
-        oneOf: []
       - properties:
           anchorString:
             description: Text used to locate the tab. Every matching occurrence creates
@@ -26439,7 +27470,6 @@ components:
     DocusignTextTab:
       allOf:
       - nullable: true
-        oneOf: []
       - properties:
           anchorString:
             description: Text used to locate the tab. Every matching occurrence creates
@@ -30808,6 +31838,7 @@ components:
       description: Permission group identifier
       enum:
       - ACCESS_CONTROL
+      - ANALYTICS
       - ATTRIBUTES
       - DOCUMENT_ACTIONS
       - DOCUMENT_ATTRIBUTES
@@ -30845,6 +31876,7 @@ components:
         Generic entity grants do not grant access to these two preset types.
       enum:
       - GOVERN_ACCESS_CONTROL
+      - READ_ANALYTICS
       - READ_ATTRIBUTES
       - WRITE_ATTRIBUTES
       - DELETE_ATTRIBUTES
@@ -30926,6 +31958,7 @@ components:
       - WRITE
       - GOVERN
       - GOVERN_ACCESS_CONTROL
+      - READ_ANALYTICS
       - READ_ATTRIBUTES
       - WRITE_ATTRIBUTES
       - DELETE_ATTRIBUTES
@@ -35295,7 +36328,6 @@ components:
         document:
           documentId: doc-123
       nullable: true
-      oneOf: []
       properties:
         targetUrl:
           description: URL to redirect to anonymously. Mutually exclusive with document.
@@ -38604,13 +39636,45 @@ components:
       type: object
     AddNotificationTestResponse:
       example:
-        message: message
+        message: Email accepted by Amazon SES.
       properties:
         message:
-          description: Queueing result
+          description: Provider acceptance message
+          example: Email accepted by Amazon SES.
           type: string
       required:
       - message
+      type: object
+    NotificationTestErrorResponse:
+      example:
+        status: FAILED
+        errorCode: SMTP_AUTHENTICATION_FAILED
+        message: message
+        smtpResponseCode: 415
+      properties:
+        status:
+          description: FAILED indicates a known failure. UNKNOWN means submission
+            could not be confirmed.
+          enum:
+          - FAILED
+          - UNKNOWN
+          type: string
+        errorCode:
+          description: Machine-readable failure code
+          example: SMTP_AUTHENTICATION_FAILED
+          type: string
+        message:
+          description: Diagnostic information suitable for a site administrator
+          type: string
+        smtpResponseCode:
+          description: Numeric SMTP rejection code when available
+          maximum: 599
+          minimum: 400
+          type: integer
+      required:
+      - errorCode
+      - message
+      - status
       type: object
     DocumentConfig:
       example:
@@ -41280,6 +42344,170 @@ components:
         message:
           type: string
       type: object
+    SearchAnalyticsRequest_not_not_anyOf_anyOf:
+      properties:
+        result:
+          enum:
+          - rows
+          type: string
+    SearchAnalyticsRequest_not_not_anyOf_anyOf_1:
+      not:
+        required:
+        - page
+      properties:
+        result:
+          enum:
+          - count
+          type: string
+      required:
+      - result
+    SearchAnalyticsRequest_not_not_anyOf_not:
+      anyOf:
+      - required:
+        - aggregates
+      - required:
+        - groupBy
+      - required:
+        - having
+    SearchAnalyticsRequest_not_not_anyOf:
+      anyOf:
+      - $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_anyOf"
+      - $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_anyOf_1"
+      description: "Rows with optional pagination, or a count without pagination."
+      not:
+        $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_not"
+    SearchAnalyticsRequest_not_not_anyOf_1_not:
+      anyOf:
+      - required:
+        - page
+      - required:
+        - select
+      - required:
+        - groupBy
+      - required:
+        - having
+    SearchAnalyticsRequest_not_not_anyOf_1:
+      not:
+        $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_1_not"
+      properties:
+        result:
+          enum:
+          - aggregate
+          type: string
+      required:
+      - aggregates
+      - result
+    SearchAnalyticsRequest_not_not_anyOf_2_not:
+      anyOf:
+      - required:
+        - page
+      - required:
+        - select
+    SearchAnalyticsRequest_not_not_anyOf_2:
+      not:
+        $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_2_not"
+      properties:
+        result:
+          enum:
+          - groups
+          type: string
+      required:
+      - aggregates
+      - groupBy
+      - result
+    SearchAnalyticsRequest_not_not:
+      anyOf:
+      - $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf"
+      - $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_1"
+      - $ref: "#/components/schemas/SearchAnalyticsRequest_not_not_anyOf_2"
+    AnalyticsJoin_on:
+      additionalProperties: false
+      description: "Equality between an existing left alias and the new right alias,\
+        \ on documentId only."
+      example:
+        left: left
+        right: right
+      properties:
+        left:
+          pattern: "^[^.]+\\.documentId$"
+          type: string
+        right:
+          pattern: "^[^.]+\\.documentId$"
+          type: string
+      required:
+      - left
+      - right
+      type: object
+    AnalyticsAggregate_not_not_anyOf:
+      properties:
+        op:
+          enum:
+          - count
+          type: string
+    AnalyticsAggregate_not_not:
+      anyOf:
+      - $ref: "#/components/schemas/AnalyticsAggregate_not_not_anyOf"
+      - required:
+        - column
+    AnalyticsValues_value:
+      oneOf:
+      - type: string
+      - format: double
+        type: number
+      - type: boolean
+    SearchAnalyticsResponse_not_not_anyOf_oneOf:
+      properties:
+        hasMore:
+          not:
+            enum:
+            - false
+            type: boolean
+      required:
+      - continuationToken
+    SearchAnalyticsResponse_not_not_anyOf_oneOf_1:
+      not:
+        required:
+        - continuationToken
+      properties:
+        hasMore:
+          not:
+            enum:
+            - true
+            type: boolean
+    SearchAnalyticsResponse_not_not_anyOf_not:
+      anyOf:
+      - required:
+        - count
+      - required:
+        - aggregates
+      - required:
+        - groups
+    SearchAnalyticsResponse_not_not_anyOf:
+      not:
+        $ref: "#/components/schemas/SearchAnalyticsResponse_not_not_anyOf_not"
+      oneOf:
+      - $ref: "#/components/schemas/SearchAnalyticsResponse_not_not_anyOf_oneOf"
+      - $ref: "#/components/schemas/SearchAnalyticsResponse_not_not_anyOf_oneOf_1"
+      required:
+      - columns
+      - hasMore
+      - returnedCount
+      - rows
+    SearchAnalyticsResponse_not_not:
+      anyOf:
+      - $ref: "#/components/schemas/SearchAnalyticsResponse_not_not_anyOf"
+      - maxProperties: 1
+        required:
+        - count
+      - maxProperties: 2
+        required:
+        - aggregates
+        - columns
+      - maxProperties: 3
+        required:
+        - columns
+        - groups
+        - returnedCount
     JsonAttributeValueExclusive_not:
       allOf:
       - required:
@@ -41490,6 +42718,20 @@ components:
       type: aws_proxy
       payloadFormatVersion: "1.0"
     esignatureLambdaApi200:
+      uri:
+        Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DocumentsApiRequestsArn}/invocations"
+      responses:
+        default:
+          statusCode: "200"
+          responseParameters:
+            method.response.header.Access-Control-Allow-Methods: '''*'''
+            method.response.header.Access-Control-Allow-Headers: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,x-formkiq-delegation-token'"
+            method.response.header.Access-Control-Allow-Origin: '''*'''
+      passthroughBehavior: when_no_templates
+      httpMethod: POST
+      type: aws_proxy
+      payloadFormatVersion: "1.0"
+    exasiftLambdaApi200:
       uri:
         Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DocumentsApiRequestsArn}/invocations"
       responses:

@@ -2,9 +2,9 @@
 
 This is the official supported Java library for the FormKiQ API.
 
-- API version: 1.19.3
-  - Build date: 2026-12-08T22:41:35.743785-05:00[America/Winnipeg]
-  - Generator version: 7.28.0
+- API version: 1.20.0
+  - Build date: 2026-12-29T14:42:29.397112-05:00[America/Winnipeg]
+  - Generator version: 7.29.0
 
 FormKiQ API: Document Management Platform API using OAuth(JWT) Authentication
 
@@ -61,7 +61,7 @@ Add this dependency to your project's POM:
 <dependency>
   <groupId>com.formkiq</groupId>
   <artifactId>client</artifactId>
-  <version>1.19.3</version>
+  <version>1.20.0</version>
   <scope>compile</scope>
 </dependency>
 ```
@@ -77,7 +77,7 @@ Add this dependency to your project's build file:
   }
 
   dependencies {
-     implementation "com.formkiq:client:1.19.3"
+     implementation "com.formkiq:client:1.20.0"
   }
 ```
 
@@ -91,7 +91,7 @@ mvn clean package
 
 Then manually install the following JARs:
 
-* `target/client-1.19.3.jar`
+* `target/client-1.20.0.jar`
 * `target/lib/*.jar`
 
 ## Getting Started
@@ -153,6 +153,7 @@ Class | Method | HTTP request | Description
 *AdvancedDocumentSearchApi* | [**searchFulltext**](docs/AdvancedDocumentSearchApi.md#searchFulltext) | **POST** /searchFulltext | Document full-text search
 *AdvancedDocumentSearchApi* | [**setDocumentFulltext**](docs/AdvancedDocumentSearchApi.md#setDocumentFulltext) | **PUT** /documents/{documentId}/fulltext | Set document&#39;s full-text
 *AdvancedDocumentSearchApi* | [**updateDocumentFulltext**](docs/AdvancedDocumentSearchApi.md#updateDocumentFulltext) | **PATCH** /documents/{documentId}/fulltext | Update document&#39;s full-text
+*AnalyticsApi* | [**searchAnalytics**](docs/AnalyticsApi.md#searchAnalytics) | **POST** /analytics/search | Query documents, attributes and tags
 *AttributesApi* | [**addAttribute**](docs/AttributesApi.md#addAttribute) | **POST** /attributes | Add new attribute
 *AttributesApi* | [**deleteAttribute**](docs/AttributesApi.md#deleteAttribute) | **DELETE** /attributes/{key} | Delete attribute
 *AttributesApi* | [**getAttribute**](docs/AttributesApi.md#getAttribute) | **GET** /attributes/{key} | Get Attribute
@@ -514,6 +515,20 @@ Class | Method | HTTP request | Description
  - [AddWorkflowStepDecision](docs/AddWorkflowStepDecision.md)
  - [AddWorkflowStepQueue](docs/AddWorkflowStepQueue.md)
  - [AdditionalDocusignConfig](docs/AdditionalDocusignConfig.md)
+ - [AnalyticsAggregate](docs/AnalyticsAggregate.md)
+ - [AnalyticsAggregateNotNot](docs/AnalyticsAggregateNotNot.md)
+ - [AnalyticsAggregateNotNotAnyOf](docs/AnalyticsAggregateNotNotAnyOf.md)
+ - [AnalyticsFilter](docs/AnalyticsFilter.md)
+ - [AnalyticsGroup](docs/AnalyticsGroup.md)
+ - [AnalyticsHaving](docs/AnalyticsHaving.md)
+ - [AnalyticsJoin](docs/AnalyticsJoin.md)
+ - [AnalyticsJoinOn](docs/AnalyticsJoinOn.md)
+ - [AnalyticsOperand](docs/AnalyticsOperand.md)
+ - [AnalyticsPage](docs/AnalyticsPage.md)
+ - [AnalyticsRow](docs/AnalyticsRow.md)
+ - [AnalyticsSort](docs/AnalyticsSort.md)
+ - [AnalyticsTable](docs/AnalyticsTable.md)
+ - [AnalyticsValuesValue](docs/AnalyticsValuesValue.md)
  - [ApiKey](docs/ApiKey.md)
  - [ApiPermission](docs/ApiPermission.md)
  - [ApiPermissionGrant](docs/ApiPermissionGrant.md)
@@ -777,6 +792,7 @@ Class | Method | HTTP request | Description
  - [NotificationEmailProvider](docs/NotificationEmailProvider.md)
  - [NotificationEmailSmtpConfig](docs/NotificationEmailSmtpConfig.md)
  - [NotificationEmailSmtpConnectionSecurity](docs/NotificationEmailSmtpConnectionSecurity.md)
+ - [NotificationTestErrorResponse](docs/NotificationTestErrorResponse.md)
  - [NumberingSequence](docs/NumberingSequence.md)
  - [NumberingSequenceReset](docs/NumberingSequenceReset.md)
  - [OcrConfig](docs/OcrConfig.md)
@@ -835,6 +851,22 @@ Class | Method | HTTP request | Description
  - [Ruleset](docs/Ruleset.md)
  - [RulesetStatus](docs/RulesetStatus.md)
  - [SchemaAttributes](docs/SchemaAttributes.md)
+ - [SearchAnalyticsRequest](docs/SearchAnalyticsRequest.md)
+ - [SearchAnalyticsRequestNotNot](docs/SearchAnalyticsRequestNotNot.md)
+ - [SearchAnalyticsRequestNotNotAnyOf](docs/SearchAnalyticsRequestNotNotAnyOf.md)
+ - [SearchAnalyticsRequestNotNotAnyOf1](docs/SearchAnalyticsRequestNotNotAnyOf1.md)
+ - [SearchAnalyticsRequestNotNotAnyOf1Not](docs/SearchAnalyticsRequestNotNotAnyOf1Not.md)
+ - [SearchAnalyticsRequestNotNotAnyOf2](docs/SearchAnalyticsRequestNotNotAnyOf2.md)
+ - [SearchAnalyticsRequestNotNotAnyOf2Not](docs/SearchAnalyticsRequestNotNotAnyOf2Not.md)
+ - [SearchAnalyticsRequestNotNotAnyOfAnyOf](docs/SearchAnalyticsRequestNotNotAnyOfAnyOf.md)
+ - [SearchAnalyticsRequestNotNotAnyOfAnyOf1](docs/SearchAnalyticsRequestNotNotAnyOfAnyOf1.md)
+ - [SearchAnalyticsRequestNotNotAnyOfNot](docs/SearchAnalyticsRequestNotNotAnyOfNot.md)
+ - [SearchAnalyticsResponse](docs/SearchAnalyticsResponse.md)
+ - [SearchAnalyticsResponseNotNot](docs/SearchAnalyticsResponseNotNot.md)
+ - [SearchAnalyticsResponseNotNotAnyOf](docs/SearchAnalyticsResponseNotNotAnyOf.md)
+ - [SearchAnalyticsResponseNotNotAnyOfNot](docs/SearchAnalyticsResponseNotNotAnyOfNot.md)
+ - [SearchAnalyticsResponseNotNotAnyOfOneOf](docs/SearchAnalyticsResponseNotNotAnyOfOneOf.md)
+ - [SearchAnalyticsResponseNotNotAnyOfOneOf1](docs/SearchAnalyticsResponseNotNotAnyOfOneOf1.md)
  - [SearchRangeDataType](docs/SearchRangeDataType.md)
  - [SearchResponseFields](docs/SearchResponseFields.md)
  - [SearchResultDocument](docs/SearchResultDocument.md)

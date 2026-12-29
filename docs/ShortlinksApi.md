@@ -170,7 +170,7 @@ public class Example {
     defaultClient.setBasePath("http://localhost");
     // Configure AWS Signature V4 authorization
     defaultClient.setAWS4Configuration("YOUR_ACCESS_KEY", "YOUR_SECRET_KEY", "REGION", "SERVICE")
-
+    
     ShortlinksApi apiInstance = new ShortlinksApi(defaultClient);
     String siteId = "siteId_example"; // String | Site Identifier
     String limit = "10"; // String | Limit Results

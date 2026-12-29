@@ -7,7 +7,7 @@
 
 | Name | Type | Description | Notes |
 |------------ | ------------- | ------------- | -------------|
-|**message** | **String** | Queueing result |  |
+|**message** | **String** | Provider acceptance message |  |
 
 
 
