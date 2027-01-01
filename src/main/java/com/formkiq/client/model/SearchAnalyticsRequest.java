@@ -25,7 +25,6 @@ import com.formkiq.client.model.AnalyticsAggregate;
 import com.formkiq.client.model.AnalyticsFilter;
 import com.formkiq.client.model.AnalyticsHaving;
 import com.formkiq.client.model.AnalyticsJoin;
-import com.formkiq.client.model.AnalyticsPage;
 import com.formkiq.client.model.AnalyticsSort;
 import com.formkiq.client.model.AnalyticsTable;
 import com.google.gson.TypeAdapter;
@@ -70,7 +69,7 @@ import com.formkiq.client.invoker.JSON;
  * contributes independently to counts and totals.
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2026-12-31T21:10:15.653482-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class SearchAnalyticsRequest {
   public static final String SERIALIZED_NAME_TABLE = "table";
@@ -174,11 +173,6 @@ public class SearchAnalyticsRequest {
   @SerializedName(SERIALIZED_NAME_LIMIT)
   @javax.annotation.Nullable
   private String limit;
-
-  public static final String SERIALIZED_NAME_PAGE = "page";
-  @SerializedName(SERIALIZED_NAME_PAGE)
-  @javax.annotation.Nullable
-  private AnalyticsPage page;
 
   public static final String SERIALIZED_NAME_AGGREGATES = "aggregates";
   @SerializedName(SERIALIZED_NAME_AGGREGATES)
@@ -403,26 +397,6 @@ public class SearchAnalyticsRequest {
   }
 
 
-  public SearchAnalyticsRequest page(@javax.annotation.Nullable AnalyticsPage page) {
-    this.page = page;
-    return this;
-  }
-
-  /**
-   * Get page
-   *
-   * @return page
-   */
-  @javax.annotation.Nullable
-  public AnalyticsPage getPage() {
-    return page;
-  }
-
-  public void setPage(@javax.annotation.Nullable AnalyticsPage page) {
-    this.page = page;
-  }
-
-
   public SearchAnalyticsRequest aggregates(
       @javax.annotation.Nullable List<AnalyticsAggregate> aggregates) {
     this.aggregates = aggregates;
@@ -519,7 +493,6 @@ public class SearchAnalyticsRequest {
         && Objects.equals(this.orderBy, searchAnalyticsRequest.orderBy)
         && Objects.equals(this.offset, searchAnalyticsRequest.offset)
         && Objects.equals(this.limit, searchAnalyticsRequest.limit)
-        && Objects.equals(this.page, searchAnalyticsRequest.page)
         && Objects.equals(this.aggregates, searchAnalyticsRequest.aggregates)
         && Objects.equals(this.groupBy, searchAnalyticsRequest.groupBy)
         && Objects.equals(this.having, searchAnalyticsRequest.having);
@@ -527,7 +500,7 @@ public class SearchAnalyticsRequest {
 
   @Override
   public int hashCode() {
-    return Objects.hash(table, alias, result, select, joins, where, orderBy, offset, limit, page,
+    return Objects.hash(table, alias, result, select, joins, where, orderBy, offset, limit,
         aggregates, groupBy, having);
   }
 
@@ -544,7 +517,6 @@ public class SearchAnalyticsRequest {
     sb.append("    orderBy: ").append(toIndentedString(orderBy)).append("\n");
     sb.append("    offset: ").append(toIndentedString(offset)).append("\n");
     sb.append("    limit: ").append(toIndentedString(limit)).append("\n");
-    sb.append("    page: ").append(toIndentedString(page)).append("\n");
     sb.append("    aggregates: ").append(toIndentedString(aggregates)).append("\n");
     sb.append("    groupBy: ").append(toIndentedString(groupBy)).append("\n");
     sb.append("    having: ").append(toIndentedString(having)).append("\n");
@@ -566,7 +538,7 @@ public class SearchAnalyticsRequest {
   static {
     // a set of all properties/fields (JSON key names)
     openapiFields = new HashSet<String>(Arrays.asList("table", "alias", "result", "select", "joins",
-        "where", "orderBy", "offset", "limit", "page", "aggregates", "groupBy", "having"));
+        "where", "orderBy", "offset", "limit", "aggregates", "groupBy", "having"));
 
     // a set of required properties/fields (JSON key names)
     openapiRequiredFields = new HashSet<String>(Arrays.asList("table"));
@@ -680,10 +652,6 @@ public class SearchAnalyticsRequest {
           "Expected the field `limit` to be a primitive type in the JSON string but got `%s`",
           jsonObj.get("limit").toString()));
     }
-    // validate the optional field `page`
-    if (jsonObj.get("page") != null && !jsonObj.get("page").isJsonNull()) {
-      AnalyticsPage.validateJsonElement(jsonObj.get("page"));
-    }
     if (jsonObj.get("aggregates") != null && !jsonObj.get("aggregates").isJsonNull()) {
       JsonArray jsonArrayaggregates = jsonObj.getAsJsonArray("aggregates");
       if (jsonArrayaggregates != null) {
@@ -763,4 +731,3 @@ public class SearchAnalyticsRequest {
     return JSON.getGson().toJson(this);
   }
 }
-

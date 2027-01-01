@@ -414,8 +414,6 @@ public class JSON {
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.AnalyticsOperand.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.AnalyticsPage.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.AnalyticsRow.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.AnalyticsSort.CustomTypeAdapterFactory());
@@ -551,11 +549,11 @@ public class JSON {
         new com.formkiq.client.model.DocumentSync.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.DocumentTag.CustomTypeAdapterFactory());
+    gsonBuilder.registerTypeAdapterFactory(
+        new com.formkiq.client.model.DocumentVersion.CustomTypeAdapterFactory());
   }
 
   private static void registerModelAdapters1(GsonBuilder gsonBuilder) {
-    gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.DocumentVersion.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.DocumentWorkflow.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
@@ -954,11 +952,11 @@ public class JSON {
         new com.formkiq.client.model.RuleCondition.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.RuleConditionMust.CustomTypeAdapterFactory());
+    gsonBuilder.registerTypeAdapterFactory(
+        new com.formkiq.client.model.Ruleset.CustomTypeAdapterFactory());
   }
 
   private static void registerModelAdapters2(GsonBuilder gsonBuilder) {
-    gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.Ruleset.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SchemaAttributes.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
@@ -974,25 +972,13 @@ public class JSON {
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOf2.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOf2Not.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOfAnyOf.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOfAnyOf1.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOfNot.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SearchAnalyticsResponse.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SearchAnalyticsResponseNotNot.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.SearchAnalyticsResponseNotNotAnyOf.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SearchAnalyticsResponseNotNotAnyOfNot.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.SearchAnalyticsResponseNotNotAnyOfOneOf.CustomTypeAdapterFactory());
-    gsonBuilder.registerTypeAdapterFactory(
-        new com.formkiq.client.model.SearchAnalyticsResponseNotNotAnyOfOneOf1.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(
         new com.formkiq.client.model.SearchResponseFields.CustomTypeAdapterFactory());
     gsonBuilder.registerTypeAdapterFactory(

@@ -21,14 +21,6 @@
 package com.formkiq.client.model;
 
 import java.util.Objects;
-import com.formkiq.client.model.SearchAnalyticsResponseNotNotAnyOf;
-import com.google.gson.TypeAdapter;
-import com.google.gson.annotations.JsonAdapter;
-import com.google.gson.annotations.SerializedName;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonWriter;
-import java.io.IOException;
-import java.util.Arrays;
 
 
 
@@ -66,7 +58,7 @@ import com.google.gson.JsonParseException;
 import com.formkiq.client.invoker.JSON;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2026-12-31T21:10:13.515088-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
   private static final Logger log = Logger.getLogger(SearchAnalyticsResponseNotNot.class.getName());
@@ -80,8 +72,6 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
         return null; // this class only serializes 'SearchAnalyticsResponseNotNot' and its subtypes
       }
       final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
-      final TypeAdapter<SearchAnalyticsResponseNotNotAnyOf> adapterSearchAnalyticsResponseNotNotAnyOf =
-          gson.getDelegateAdapter(this, TypeToken.get(SearchAnalyticsResponseNotNotAnyOf.class));
       final TypeAdapter<Object> adapterObject =
           gson.getDelegateAdapter(this, TypeToken.get(Object.class));
 
@@ -93,13 +83,6 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
             return;
           }
 
-          // check if the actual instance is of the type `SearchAnalyticsResponseNotNotAnyOf`
-          if (value.getActualInstance() instanceof SearchAnalyticsResponseNotNotAnyOf) {
-            JsonElement element = adapterSearchAnalyticsResponseNotNotAnyOf
-                .toJsonTree((SearchAnalyticsResponseNotNotAnyOf) value.getActualInstance());
-            elementAdapter.write(out, element);
-            return;
-          }
           // check if the actual instance is of the type `Object`
           if (value.getActualInstance() instanceof Object) {
             JsonPrimitive primitive =
@@ -108,7 +91,7 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
             return;
           }
           throw new IOException(
-              "Failed to serialize as the type doesn't match anyOf schemas: Object, SearchAnalyticsResponseNotNotAnyOf");
+              "Failed to serialize as the type doesn't match anyOf schemas: Object");
         }
 
         @Override
@@ -119,22 +102,6 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
           ArrayList<String> errorMessages = new ArrayList<>();
           TypeAdapter actualAdapter = elementAdapter;
 
-          // deserialize SearchAnalyticsResponseNotNotAnyOf
-          try {
-            // validate the JSON object to see if any exception is thrown
-            SearchAnalyticsResponseNotNotAnyOf.validateJsonElement(jsonElement);
-            actualAdapter = adapterSearchAnalyticsResponseNotNotAnyOf;
-            SearchAnalyticsResponseNotNot ret = new SearchAnalyticsResponseNotNot();
-            ret.setActualInstance(actualAdapter.fromJsonTree(jsonElement));
-            return ret;
-          } catch (Exception e) {
-            // deserialization failed, continue
-            errorMessages.add(String.format(java.util.Locale.ROOT,
-                "Deserialization for SearchAnalyticsResponseNotNotAnyOf failed with `%s`.",
-                e.getMessage()));
-            log.log(Level.FINER,
-                "Input data does not match schema 'SearchAnalyticsResponseNotNotAnyOf'", e);
-          }
           // deserialize Object
           try {
             // validate the JSON object to see if any exception is thrown
@@ -175,7 +142,6 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
   }
 
   static {
-    schemas.put("SearchAnalyticsResponseNotNotAnyOf", SearchAnalyticsResponseNotNotAnyOf.class);
     schemas.put("Object", Object.class);
   }
 
@@ -186,47 +152,29 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
 
   /**
    * Set the instance that matches the anyOf child schema, check the instance parameter is valid
-   * against the anyOf child schemas: Object, SearchAnalyticsResponseNotNotAnyOf
+   * against the anyOf child schemas: Object
    *
    * It could be an instance of the 'anyOf' schemas.
    */
   @Override
   public void setActualInstance(Object instance) {
-    if (instance instanceof SearchAnalyticsResponseNotNotAnyOf) {
-      super.setActualInstance(instance);
-      return;
-    }
-
     if (instance instanceof Object) {
       super.setActualInstance(instance);
       return;
     }
 
-    throw new RuntimeException(
-        "Invalid instance type. Must be Object, SearchAnalyticsResponseNotNotAnyOf");
+    throw new RuntimeException("Invalid instance type. Must be Object");
   }
 
   /**
-   * Get the actual instance, which can be the following: Object, SearchAnalyticsResponseNotNotAnyOf
+   * Get the actual instance, which can be the following: Object
    *
-   * @return The actual instance (Object, SearchAnalyticsResponseNotNotAnyOf)
+   * @return The actual instance (Object)
    */
   @SuppressWarnings("unchecked")
   @Override
   public Object getActualInstance() {
     return super.getActualInstance();
-  }
-
-  /**
-   * Get the actual instance of `SearchAnalyticsResponseNotNotAnyOf`. If the actual instance is not
-   * `SearchAnalyticsResponseNotNotAnyOf`, the ClassCastException will be thrown.
-   *
-   * @return The actual instance of `SearchAnalyticsResponseNotNotAnyOf`
-   * @throws ClassCastException if the instance is not `SearchAnalyticsResponseNotNotAnyOf`
-   */
-  public SearchAnalyticsResponseNotNotAnyOf getSearchAnalyticsResponseNotNotAnyOf()
-      throws ClassCastException {
-    return (SearchAnalyticsResponseNotNotAnyOf) super.getActualInstance();
   }
 
   /**
@@ -250,16 +198,6 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
   public static void validateJsonElement(JsonElement jsonElement) throws IOException {
     // validate anyOf schemas one by one
     ArrayList<String> errorMessages = new ArrayList<>();
-    // validate the json string with SearchAnalyticsResponseNotNotAnyOf
-    try {
-      SearchAnalyticsResponseNotNotAnyOf.validateJsonElement(jsonElement);
-      return;
-    } catch (Exception e) {
-      errorMessages.add(String.format(java.util.Locale.ROOT,
-          "Deserialization for SearchAnalyticsResponseNotNotAnyOf failed with `%s`.",
-          e.getMessage()));
-      // continue to the next one
-    }
     // validate the json string with Object
     try {
       if (!jsonElement.getAsJsonPrimitive().isNumber()) {
@@ -274,7 +212,7 @@ public class SearchAnalyticsResponseNotNot extends AbstractOpenApiSchema {
       // continue to the next one
     }
     throw new IOException(String.format(java.util.Locale.ROOT,
-        "The JSON string is invalid for SearchAnalyticsResponseNotNot with anyOf schemas: Object, SearchAnalyticsResponseNotNotAnyOf. no class match the result, expected at least 1. Detailed failure message for anyOf schemas: %s. JSON: %s",
+        "The JSON string is invalid for SearchAnalyticsResponseNotNot with anyOf schemas: Object. no class match the result, expected at least 1. Detailed failure message for anyOf schemas: %s. JSON: %s",
         errorMessages, jsonElement.toString()));
   }
 

@@ -61,11 +61,10 @@ import java.util.Set;
 import com.formkiq.client.invoker.JSON;
 
 /**
- * Exactly one result shape is returned. Count is a decimal string. Only row results include hasMore
- * and only non-final pages include continuationToken.
+ * Returns rows, a decimal count string, aggregates or groups.
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2026-12-31T21:10:13.515088-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class SearchAnalyticsResponse {
   /**
@@ -144,15 +143,10 @@ public class SearchAnalyticsResponse {
   @javax.annotation.Nullable
   private Integer returnedCount;
 
-  public static final String SERIALIZED_NAME_HAS_MORE = "hasMore";
-  @SerializedName(SERIALIZED_NAME_HAS_MORE)
+  public static final String SERIALIZED_NAME_NEXT = "next";
+  @SerializedName(SERIALIZED_NAME_NEXT)
   @javax.annotation.Nullable
-  private Boolean hasMore;
-
-  public static final String SERIALIZED_NAME_CONTINUATION_TOKEN = "continuationToken";
-  @SerializedName(SERIALIZED_NAME_CONTINUATION_TOKEN)
-  @javax.annotation.Nullable
-  private String continuationToken;
+  private String next;
 
   public static final String SERIALIZED_NAME_COUNT = "count";
   @SerializedName(SERIALIZED_NAME_COUNT)
@@ -249,44 +243,23 @@ public class SearchAnalyticsResponse {
   }
 
 
-  public SearchAnalyticsResponse hasMore(@javax.annotation.Nullable Boolean hasMore) {
-    this.hasMore = hasMore;
+  public SearchAnalyticsResponse next(@javax.annotation.Nullable String next) {
+    this.next = next;
     return this;
   }
 
   /**
-   * Get hasMore
+   * Sensitive token returned only when more rows are available. Avoid logging it.
    * 
-   * @return hasMore
+   * @return next
    */
   @javax.annotation.Nullable
-  public Boolean getHasMore() {
-    return hasMore;
+  public String getNext() {
+    return next;
   }
 
-  public void setHasMore(@javax.annotation.Nullable Boolean hasMore) {
-    this.hasMore = hasMore;
-  }
-
-
-  public SearchAnalyticsResponse continuationToken(
-      @javax.annotation.Nullable String continuationToken) {
-    this.continuationToken = continuationToken;
-    return this;
-  }
-
-  /**
-   * Get continuationToken
-   * 
-   * @return continuationToken
-   */
-  @javax.annotation.Nullable
-  public String getContinuationToken() {
-    return continuationToken;
-  }
-
-  public void setContinuationToken(@javax.annotation.Nullable String continuationToken) {
-    this.continuationToken = continuationToken;
+  public void setNext(@javax.annotation.Nullable String next) {
+    this.next = next;
   }
 
 
@@ -385,8 +358,7 @@ public class SearchAnalyticsResponse {
     return Objects.equals(this.columns, searchAnalyticsResponse.columns)
         && Objects.equals(this.rows, searchAnalyticsResponse.rows)
         && Objects.equals(this.returnedCount, searchAnalyticsResponse.returnedCount)
-        && Objects.equals(this.hasMore, searchAnalyticsResponse.hasMore)
-        && Objects.equals(this.continuationToken, searchAnalyticsResponse.continuationToken)
+        && Objects.equals(this.next, searchAnalyticsResponse.next)
         && Objects.equals(this.count, searchAnalyticsResponse.count)
         && Objects.equals(this.aggregates, searchAnalyticsResponse.aggregates)
         && Objects.equals(this.groups, searchAnalyticsResponse.groups);
@@ -394,8 +366,7 @@ public class SearchAnalyticsResponse {
 
   @Override
   public int hashCode() {
-    return Objects.hash(columns, rows, returnedCount, hasMore, continuationToken, count, aggregates,
-        groups);
+    return Objects.hash(columns, rows, returnedCount, next, count, aggregates, groups);
   }
 
   @Override
@@ -405,8 +376,7 @@ public class SearchAnalyticsResponse {
     sb.append("    columns: ").append(toIndentedString(columns)).append("\n");
     sb.append("    rows: ").append(toIndentedString(rows)).append("\n");
     sb.append("    returnedCount: ").append(toIndentedString(returnedCount)).append("\n");
-    sb.append("    hasMore: ").append(toIndentedString(hasMore)).append("\n");
-    sb.append("    continuationToken: ").append(toIndentedString(continuationToken)).append("\n");
+    sb.append("    next: ").append(toIndentedString(next)).append("\n");
     sb.append("    count: ").append(toIndentedString(count)).append("\n");
     sb.append("    aggregates: ").append(toIndentedString(aggregates)).append("\n");
     sb.append("    groups: ").append(toIndentedString(groups)).append("\n");
@@ -427,8 +397,8 @@ public class SearchAnalyticsResponse {
 
   static {
     // a set of all properties/fields (JSON key names)
-    openapiFields = new HashSet<String>(Arrays.asList("columns", "rows", "returnedCount", "hasMore",
-        "continuationToken", "count", "aggregates", "groups"));
+    openapiFields = new HashSet<String>(
+        Arrays.asList("columns", "rows", "returnedCount", "next", "count", "aggregates", "groups"));
 
     // a set of required properties/fields (JSON key names)
     openapiRequiredFields = new HashSet<String>(0);
@@ -476,11 +446,11 @@ public class SearchAnalyticsResponse {
         } ;
       }
     }
-    if ((jsonObj.get("continuationToken") != null && !jsonObj.get("continuationToken").isJsonNull())
-        && !jsonObj.get("continuationToken").isJsonPrimitive()) {
+    if ((jsonObj.get("next") != null && !jsonObj.get("next").isJsonNull())
+        && !jsonObj.get("next").isJsonPrimitive()) {
       throw new IllegalArgumentException(String.format(java.util.Locale.ROOT,
-          "Expected the field `continuationToken` to be a primitive type in the JSON string but got `%s`",
-          jsonObj.get("continuationToken").toString()));
+          "Expected the field `next` to be a primitive type in the JSON string but got `%s`",
+          jsonObj.get("next").toString()));
     }
     if ((jsonObj.get("count") != null && !jsonObj.get("count").isJsonNull())
         && !jsonObj.get("count").isJsonPrimitive()) {

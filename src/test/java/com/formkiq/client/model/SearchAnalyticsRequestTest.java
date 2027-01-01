@@ -24,7 +24,6 @@ import com.formkiq.client.model.AnalyticsAggregate;
 import com.formkiq.client.model.AnalyticsFilter;
 import com.formkiq.client.model.AnalyticsHaving;
 import com.formkiq.client.model.AnalyticsJoin;
-import com.formkiq.client.model.AnalyticsPage;
 import com.formkiq.client.model.AnalyticsSort;
 import com.formkiq.client.model.AnalyticsTable;
 import com.google.gson.TypeAdapter;
@@ -125,14 +124,6 @@ public class SearchAnalyticsRequestTest {
   @Test
   public void limitTest() {
     // TODO: test limit
-  }
-
-  /**
-   * Test the property 'page'
-   */
-  @Test
-  public void pageTest() {
-    // TODO: test page
   }
 
   /**

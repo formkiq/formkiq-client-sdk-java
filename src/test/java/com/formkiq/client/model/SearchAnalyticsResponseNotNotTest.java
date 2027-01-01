@@ -20,14 +20,6 @@
 
 package com.formkiq.client.model;
 
-import com.formkiq.client.model.SearchAnalyticsResponseNotNotAnyOf;
-import com.google.gson.TypeAdapter;
-import com.google.gson.annotations.JsonAdapter;
-import com.google.gson.annotations.SerializedName;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonWriter;
-import java.io.IOException;
-import java.util.Arrays;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -43,14 +35,6 @@ public class SearchAnalyticsResponseNotNotTest {
   @Test
   public void testSearchAnalyticsResponseNotNot() {
     // TODO: test SearchAnalyticsResponseNotNot
-  }
-
-  /**
-   * Test the property 'hasMore'
-   */
-  @Test
-  public void hasMoreTest() {
-    // TODO: test hasMore
   }
 
 }

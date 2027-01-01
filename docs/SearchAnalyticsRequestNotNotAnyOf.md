@@ -2,13 +2,12 @@
 
 # SearchAnalyticsRequestNotNotAnyOf
 
-Rows with optional pagination, or a count without pagination.
 
 ## Properties
 
 | Name | Type | Description | Notes |
 |------------ | ------------- | ------------- | -------------|
-|**result** | [**ResultEnum**](#ResultEnum) |  |  |
+|**result** | [**ResultEnum**](#ResultEnum) |  |  [optional] |
 
 
 
@@ -16,4 +15,5 @@ Rows with optional pagination, or a count without pagination.
 
 | Name | Value |
 |---- | -----|
+| ROWS | &quot;rows&quot; |
 | COUNT | &quot;count&quot; |

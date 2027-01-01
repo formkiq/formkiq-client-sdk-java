@@ -21,8 +21,6 @@
 package com.formkiq.client.model;
 
 import java.util.Objects;
-import com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOfAnyOf;
-import com.formkiq.client.model.SearchAnalyticsRequestNotNotAnyOfAnyOf1;
 import com.google.gson.TypeAdapter;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
@@ -31,47 +29,203 @@ import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.util.Arrays;
 
-
-
-import java.io.IOException;
-import java.lang.reflect.Type;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
-import com.google.gson.TypeAdapter;
-import com.google.gson.TypeAdapterFactory;
-import com.google.gson.reflect.TypeToken;
-import com.google.gson.JsonPrimitive;
-import com.google.gson.annotations.JsonAdapter;
-import com.google.gson.annotations.SerializedName;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonWriter;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonSerializationContext;
-import com.google.gson.JsonSerializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonArray;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonParseException;
+import com.google.gson.TypeAdapterFactory;
+import com.google.gson.reflect.TypeToken;
+import com.google.gson.TypeAdapter;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonWriter;
+import java.io.IOException;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.formkiq.client.invoker.JSON;
 
+/**
+ * SearchAnalyticsRequestNotNotAnyOf
+ */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T21:00:59.750727-05:00[America/Winnipeg]",
+    date = "2026-12-31T21:10:13.515088-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
-public class SearchAnalyticsRequestNotNotAnyOf extends AbstractOpenApiSchema {
-  private static final Logger log =
-      Logger.getLogger(SearchAnalyticsRequestNotNotAnyOf.class.getName());
+public class SearchAnalyticsRequestNotNotAnyOf {
+  /**
+   * Gets or Sets result
+   */
+  @JsonAdapter(ResultEnum.Adapter.class)
+  public enum ResultEnum {
+    ROWS("rows"),
+
+    COUNT("count");
+
+    private String value;
+
+    ResultEnum(String value) {
+      this.value = value;
+    }
+
+    public String getValue() {
+      return value;
+    }
+
+    @Override
+    public String toString() {
+      return String.valueOf(value);
+    }
+
+    public static ResultEnum fromValue(String value) {
+      for (ResultEnum b : ResultEnum.values()) {
+        if (b.value.equals(value)) {
+          return b;
+        }
+      }
+      throw new IllegalArgumentException("Unexpected value '" + value + "'");
+    }
+
+    public static class Adapter extends TypeAdapter<ResultEnum> {
+      @Override
+      public void write(final JsonWriter jsonWriter, final ResultEnum enumeration)
+          throws IOException {
+        jsonWriter.value(enumeration.getValue());
+      }
+
+      @Override
+      public ResultEnum read(final JsonReader jsonReader) throws IOException {
+        String value = jsonReader.nextString();
+        return ResultEnum.fromValue(value);
+      }
+    }
+
+    public static void validateJsonElement(JsonElement jsonElement) throws IOException {
+      String value = jsonElement.getAsString();
+      ResultEnum.fromValue(value);
+    }
+  }
+
+  public static final String SERIALIZED_NAME_RESULT = "result";
+  @SerializedName(SERIALIZED_NAME_RESULT)
+  @javax.annotation.Nullable
+  private ResultEnum result;
+
+  public SearchAnalyticsRequestNotNotAnyOf() {}
+
+  public SearchAnalyticsRequestNotNotAnyOf result(@javax.annotation.Nullable ResultEnum result) {
+    this.result = result;
+    return this;
+  }
+
+  /**
+   * Get result
+   *
+   * @return result
+   */
+  @javax.annotation.Nullable
+  public ResultEnum getResult() {
+    return result;
+  }
+
+  public void setResult(@javax.annotation.Nullable ResultEnum result) {
+    this.result = result;
+  }
+
+
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    SearchAnalyticsRequestNotNotAnyOf searchAnalyticsRequestNotNotAnyOf =
+        (SearchAnalyticsRequestNotNotAnyOf) o;
+    return Objects.equals(this.result, searchAnalyticsRequestNotNotAnyOf.result);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(result);
+  }
+
+  @Override
+  public String toString() {
+    StringBuilder sb = new StringBuilder();
+    sb.append("class SearchAnalyticsRequestNotNotAnyOf {\n");
+    sb.append("    result: ").append(toIndentedString(result)).append("\n");
+    sb.append("}");
+    return sb.toString();
+  }
+
+  /**
+   * Convert the given object to string with each line indented by 4 spaces (except the first line).
+   */
+  private String toIndentedString(Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
+  }
+
+
+  public static HashSet<String> openapiFields;
+  public static HashSet<String> openapiRequiredFields;
+
+  static {
+    // a set of all properties/fields (JSON key names)
+    openapiFields = new HashSet<String>(Arrays.asList("result"));
+
+    // a set of required properties/fields (JSON key names)
+    openapiRequiredFields = new HashSet<String>(0);
+  }
+
+  /**
+   * Validates the JSON Element and throws an exception if issues found
+   *
+   * @param jsonElement JSON Element
+   * @throws IOException if the JSON Element is invalid with respect to
+   *         SearchAnalyticsRequestNotNotAnyOf
+   */
+  public static void validateJsonElement(JsonElement jsonElement) throws IOException {
+    if (jsonElement == null) {
+      if (!SearchAnalyticsRequestNotNotAnyOf.openapiRequiredFields.isEmpty()) { // has required
+                                                                                // fields but JSON
+                                                                                // element is null
+        throw new IllegalArgumentException(String.format(java.util.Locale.ROOT,
+            "The required field(s) %s in SearchAnalyticsRequestNotNotAnyOf is not found in the empty JSON string",
+            SearchAnalyticsRequestNotNotAnyOf.openapiRequiredFields.toString()));
+      }
+    }
+
+    Set<Map.Entry<String, JsonElement>> entries = jsonElement.getAsJsonObject().entrySet();
+    // check to see if the JSON string contains additional fields
+    for (Map.Entry<String, JsonElement> entry : entries) {
+      if (!SearchAnalyticsRequestNotNotAnyOf.openapiFields.contains(entry.getKey())) {
+        throw new IllegalArgumentException(String.format(java.util.Locale.ROOT,
+            "The field `%s` in the JSON string is not defined in the `SearchAnalyticsRequestNotNotAnyOf` properties. JSON: %s",
+            entry.getKey(), jsonElement.toString()));
+      }
+    }
+    JsonObject jsonObj = jsonElement.getAsJsonObject();
+    if ((jsonObj.get("result") != null && !jsonObj.get("result").isJsonNull())
+        && !jsonObj.get("result").isJsonPrimitive()) {
+      throw new IllegalArgumentException(String.format(java.util.Locale.ROOT,
+          "Expected the field `result` to be a primitive type in the JSON string but got `%s`",
+          jsonObj.get("result").toString()));
+    }
+    // validate the optional field `result`
+    if (jsonObj.get("result") != null && !jsonObj.get("result").isJsonNull()) {
+      ResultEnum.validateJsonElement(jsonObj.get("result"));
+    }
+  }
 
   /** @hidden */
   public static class CustomTypeAdapterFactory implements TypeAdapterFactory {
@@ -83,206 +237,26 @@ public class SearchAnalyticsRequestNotNotAnyOf extends AbstractOpenApiSchema {
                      // subtypes
       }
       final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
-      final TypeAdapter<SearchAnalyticsRequestNotNotAnyOfAnyOf> adapterSearchAnalyticsRequestNotNotAnyOfAnyOf =
-          gson.getDelegateAdapter(this,
-              TypeToken.get(SearchAnalyticsRequestNotNotAnyOfAnyOf.class));
-      final TypeAdapter<SearchAnalyticsRequestNotNotAnyOfAnyOf1> adapterSearchAnalyticsRequestNotNotAnyOfAnyOf1 =
-          gson.getDelegateAdapter(this,
-              TypeToken.get(SearchAnalyticsRequestNotNotAnyOfAnyOf1.class));
+      final TypeAdapter<SearchAnalyticsRequestNotNotAnyOf> thisAdapter =
+          gson.getDelegateAdapter(this, TypeToken.get(SearchAnalyticsRequestNotNotAnyOf.class));
 
       return (TypeAdapter<T>) new TypeAdapter<SearchAnalyticsRequestNotNotAnyOf>() {
         @Override
         public void write(JsonWriter out, SearchAnalyticsRequestNotNotAnyOf value)
             throws IOException {
-          if (value == null || value.getActualInstance() == null) {
-            elementAdapter.write(out, null);
-            return;
-          }
-
-          // check if the actual instance is of the type `SearchAnalyticsRequestNotNotAnyOfAnyOf`
-          if (value.getActualInstance() instanceof SearchAnalyticsRequestNotNotAnyOfAnyOf) {
-            JsonElement element = adapterSearchAnalyticsRequestNotNotAnyOfAnyOf
-                .toJsonTree((SearchAnalyticsRequestNotNotAnyOfAnyOf) value.getActualInstance());
-            elementAdapter.write(out, element);
-            return;
-          }
-          // check if the actual instance is of the type `SearchAnalyticsRequestNotNotAnyOfAnyOf1`
-          if (value.getActualInstance() instanceof SearchAnalyticsRequestNotNotAnyOfAnyOf1) {
-            JsonElement element = adapterSearchAnalyticsRequestNotNotAnyOfAnyOf1
-                .toJsonTree((SearchAnalyticsRequestNotNotAnyOfAnyOf1) value.getActualInstance());
-            elementAdapter.write(out, element);
-            return;
-          }
-          throw new IOException(
-              "Failed to serialize as the type doesn't match anyOf schemas: SearchAnalyticsRequestNotNotAnyOfAnyOf, SearchAnalyticsRequestNotNotAnyOfAnyOf1");
+          JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
+          elementAdapter.write(out, obj);
         }
 
         @Override
         public SearchAnalyticsRequestNotNotAnyOf read(JsonReader in) throws IOException {
-          Object deserialized = null;
           JsonElement jsonElement = elementAdapter.read(in);
-
-          ArrayList<String> errorMessages = new ArrayList<>();
-          TypeAdapter actualAdapter = elementAdapter;
-
-          // deserialize SearchAnalyticsRequestNotNotAnyOfAnyOf
-          try {
-            // validate the JSON object to see if any exception is thrown
-            SearchAnalyticsRequestNotNotAnyOfAnyOf.validateJsonElement(jsonElement);
-            actualAdapter = adapterSearchAnalyticsRequestNotNotAnyOfAnyOf;
-            SearchAnalyticsRequestNotNotAnyOf ret = new SearchAnalyticsRequestNotNotAnyOf();
-            ret.setActualInstance(actualAdapter.fromJsonTree(jsonElement));
-            return ret;
-          } catch (Exception e) {
-            // deserialization failed, continue
-            errorMessages.add(String.format(java.util.Locale.ROOT,
-                "Deserialization for SearchAnalyticsRequestNotNotAnyOfAnyOf failed with `%s`.",
-                e.getMessage()));
-            log.log(Level.FINER,
-                "Input data does not match schema 'SearchAnalyticsRequestNotNotAnyOfAnyOf'", e);
-          }
-          // deserialize SearchAnalyticsRequestNotNotAnyOfAnyOf1
-          try {
-            // validate the JSON object to see if any exception is thrown
-            SearchAnalyticsRequestNotNotAnyOfAnyOf1.validateJsonElement(jsonElement);
-            actualAdapter = adapterSearchAnalyticsRequestNotNotAnyOfAnyOf1;
-            SearchAnalyticsRequestNotNotAnyOf ret = new SearchAnalyticsRequestNotNotAnyOf();
-            ret.setActualInstance(actualAdapter.fromJsonTree(jsonElement));
-            return ret;
-          } catch (Exception e) {
-            // deserialization failed, continue
-            errorMessages.add(String.format(java.util.Locale.ROOT,
-                "Deserialization for SearchAnalyticsRequestNotNotAnyOfAnyOf1 failed with `%s`.",
-                e.getMessage()));
-            log.log(Level.FINER,
-                "Input data does not match schema 'SearchAnalyticsRequestNotNotAnyOfAnyOf1'", e);
-          }
-
-          throw new IOException(String.format(java.util.Locale.ROOT,
-              "Failed deserialization for SearchAnalyticsRequestNotNotAnyOf: no class matches result, expected at least 1. Detailed failure message for anyOf schemas: %s. JSON: %s",
-              errorMessages, jsonElement.toString()));
+          validateJsonElement(jsonElement);
+          return thisAdapter.fromJsonTree(jsonElement);
         }
+
       }.nullSafe();
     }
-  }
-
-  // store a list of schema names defined in anyOf
-  public static final Map<String, Class<?>> schemas = new HashMap<String, Class<?>>();
-
-  public SearchAnalyticsRequestNotNotAnyOf() {
-    super("anyOf", Boolean.FALSE);
-  }
-
-  public SearchAnalyticsRequestNotNotAnyOf(Object o) {
-    super("anyOf", Boolean.FALSE);
-    setActualInstance(o);
-  }
-
-  static {
-    schemas.put("SearchAnalyticsRequestNotNotAnyOfAnyOf",
-        SearchAnalyticsRequestNotNotAnyOfAnyOf.class);
-    schemas.put("SearchAnalyticsRequestNotNotAnyOfAnyOf1",
-        SearchAnalyticsRequestNotNotAnyOfAnyOf1.class);
-  }
-
-  @Override
-  public Map<String, Class<?>> getSchemas() {
-    return SearchAnalyticsRequestNotNotAnyOf.schemas;
-  }
-
-  /**
-   * Set the instance that matches the anyOf child schema, check the instance parameter is valid
-   * against the anyOf child schemas: SearchAnalyticsRequestNotNotAnyOfAnyOf,
-   * SearchAnalyticsRequestNotNotAnyOfAnyOf1
-   *
-   * It could be an instance of the 'anyOf' schemas.
-   */
-  @Override
-  public void setActualInstance(Object instance) {
-    if (instance instanceof SearchAnalyticsRequestNotNotAnyOfAnyOf) {
-      super.setActualInstance(instance);
-      return;
-    }
-
-    if (instance instanceof SearchAnalyticsRequestNotNotAnyOfAnyOf1) {
-      super.setActualInstance(instance);
-      return;
-    }
-
-    throw new RuntimeException(
-        "Invalid instance type. Must be SearchAnalyticsRequestNotNotAnyOfAnyOf, SearchAnalyticsRequestNotNotAnyOfAnyOf1");
-  }
-
-  /**
-   * Get the actual instance, which can be the following: SearchAnalyticsRequestNotNotAnyOfAnyOf,
-   * SearchAnalyticsRequestNotNotAnyOfAnyOf1
-   *
-   * @return The actual instance (SearchAnalyticsRequestNotNotAnyOfAnyOf,
-   *         SearchAnalyticsRequestNotNotAnyOfAnyOf1)
-   */
-  @SuppressWarnings("unchecked")
-  @Override
-  public Object getActualInstance() {
-    return super.getActualInstance();
-  }
-
-  /**
-   * Get the actual instance of `SearchAnalyticsRequestNotNotAnyOfAnyOf`. If the actual instance is
-   * not `SearchAnalyticsRequestNotNotAnyOfAnyOf`, the ClassCastException will be thrown.
-   *
-   * @return The actual instance of `SearchAnalyticsRequestNotNotAnyOfAnyOf`
-   * @throws ClassCastException if the instance is not `SearchAnalyticsRequestNotNotAnyOfAnyOf`
-   */
-  public SearchAnalyticsRequestNotNotAnyOfAnyOf getSearchAnalyticsRequestNotNotAnyOfAnyOf()
-      throws ClassCastException {
-    return (SearchAnalyticsRequestNotNotAnyOfAnyOf) super.getActualInstance();
-  }
-
-  /**
-   * Get the actual instance of `SearchAnalyticsRequestNotNotAnyOfAnyOf1`. If the actual instance is
-   * not `SearchAnalyticsRequestNotNotAnyOfAnyOf1`, the ClassCastException will be thrown.
-   *
-   * @return The actual instance of `SearchAnalyticsRequestNotNotAnyOfAnyOf1`
-   * @throws ClassCastException if the instance is not `SearchAnalyticsRequestNotNotAnyOfAnyOf1`
-   */
-  public SearchAnalyticsRequestNotNotAnyOfAnyOf1 getSearchAnalyticsRequestNotNotAnyOfAnyOf1()
-      throws ClassCastException {
-    return (SearchAnalyticsRequestNotNotAnyOfAnyOf1) super.getActualInstance();
-  }
-
-  /**
-   * Validates the JSON Element and throws an exception if issues found
-   *
-   * @param jsonElement JSON Element
-   * @throws IOException if the JSON Element is invalid with respect to
-   *         SearchAnalyticsRequestNotNotAnyOf
-   */
-  public static void validateJsonElement(JsonElement jsonElement) throws IOException {
-    // validate anyOf schemas one by one
-    ArrayList<String> errorMessages = new ArrayList<>();
-    // validate the json string with SearchAnalyticsRequestNotNotAnyOfAnyOf
-    try {
-      SearchAnalyticsRequestNotNotAnyOfAnyOf.validateJsonElement(jsonElement);
-      return;
-    } catch (Exception e) {
-      errorMessages.add(String.format(java.util.Locale.ROOT,
-          "Deserialization for SearchAnalyticsRequestNotNotAnyOfAnyOf failed with `%s`.",
-          e.getMessage()));
-      // continue to the next one
-    }
-    // validate the json string with SearchAnalyticsRequestNotNotAnyOfAnyOf1
-    try {
-      SearchAnalyticsRequestNotNotAnyOfAnyOf1.validateJsonElement(jsonElement);
-      return;
-    } catch (Exception e) {
-      errorMessages.add(String.format(java.util.Locale.ROOT,
-          "Deserialization for SearchAnalyticsRequestNotNotAnyOfAnyOf1 failed with `%s`.",
-          e.getMessage()));
-      // continue to the next one
-    }
-    throw new IOException(String.format(java.util.Locale.ROOT,
-        "The JSON string is invalid for SearchAnalyticsRequestNotNotAnyOf with anyOf schemas: SearchAnalyticsRequestNotNotAnyOfAnyOf, SearchAnalyticsRequestNotNotAnyOfAnyOf1. no class match the result, expected at least 1. Detailed failure message for anyOf schemas: %s. JSON: %s",
-        errorMessages, jsonElement.toString()));
   }
 
   /**

@@ -17,7 +17,6 @@ Field and table names are case-sensitive. Omit optional properties instead of se
 |**orderBy** | [**List&lt;AnalyticsSort&gt;**](AnalyticsSort.md) |  |  [optional] |
 |**offset** | **String** | Decimal string from 0 to 9223372036854775807. Offset skips once and limit applies across pages. |  [optional] |
 |**limit** | **String** | Decimal string from 0 to 9223372036854775807. Offset skips once and limit applies across pages. |  [optional] |
-|**page** | [**AnalyticsPage**](AnalyticsPage.md) |  |  [optional] |
 |**aggregates** | [**List&lt;AnalyticsAggregate&gt;**](AnalyticsAggregate.md) |  |  [optional] |
 |**groupBy** | **Set&lt;String&gt;** |  |  [optional] |
 |**having** | [**AnalyticsHaving**](AnalyticsHaving.md) |  |  [optional] |

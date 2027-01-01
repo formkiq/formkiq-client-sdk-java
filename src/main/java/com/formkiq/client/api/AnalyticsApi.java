@@ -86,6 +86,8 @@ public class AnalyticsApi {
    * 
    * @param searchAnalyticsRequest (required)
    * @param siteId Site Identifier (optional)
+   * @param limit Limit Results (optional, default to 10)
+   * @param next Next page of results token (optional)
    * @param _callback Callback for upload/download progress
    * @return Call to execute
    * @throws ApiException If fail to serialize the request body object
@@ -157,7 +159,8 @@ public class AnalyticsApi {
    */
   public okhttp3.Call searchAnalyticsCall(
       @javax.annotation.Nonnull SearchAnalyticsRequest searchAnalyticsRequest,
-      @javax.annotation.Nullable String siteId, final ApiCallback _callback) throws ApiException {
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String limit,
+      @javax.annotation.Nullable String next, final ApiCallback _callback) throws ApiException {
     String basePath = null;
     // Operation Servers
     String[] localBasePaths = new String[] {};
@@ -186,6 +189,14 @@ public class AnalyticsApi {
       localVarQueryParams.addAll(localVarApiClient.parameterToPair("siteId", siteId));
     }
 
+    if (limit != null) {
+      localVarQueryParams.addAll(localVarApiClient.parameterToPair("limit", limit));
+    }
+
+    if (next != null) {
+      localVarQueryParams.addAll(localVarApiClient.parameterToPair("next", next));
+    }
+
     final String[] localVarAccepts = {"application/json"};
     final String localVarAccept = localVarApiClient.selectHeaderAccept(localVarAccepts);
     if (localVarAccept != null) {
@@ -208,34 +219,28 @@ public class AnalyticsApi {
   @SuppressWarnings("rawtypes")
   private okhttp3.Call searchAnalyticsValidateBeforeCall(
       @javax.annotation.Nonnull SearchAnalyticsRequest searchAnalyticsRequest,
-      @javax.annotation.Nullable String siteId, final ApiCallback _callback) throws ApiException {
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String limit,
+      @javax.annotation.Nullable String next, final ApiCallback _callback) throws ApiException {
     // verify the required parameter 'searchAnalyticsRequest' is set
     if (searchAnalyticsRequest == null) {
       throw new ApiException(
           "Missing the required parameter 'searchAnalyticsRequest' when calling searchAnalytics(Async)");
     }
 
-    return searchAnalyticsCall(searchAnalyticsRequest, siteId, _callback);
+    return searchAnalyticsCall(searchAnalyticsRequest, siteId, limit, next, _callback);
 
   }
 
   /**
-   * Query documents, attributes and tags Requires the Exasift module and the READ_ANALYTICS
-   * permission for this site. The READ umbrella grant includes READ_ANALYTICS automatically.
-   * READ_DOCUMENTS alone is insufficient. Existing site, document and field restrictions apply to
-   * every table, including filters, counts and joins. The service rejects queries whose access
-   * restrictions cannot be enforced. Search the latest committed stream data for one site. The
-   * index can lag writes. Historical documents and assignments predating stream coverage may be
-   * absent. Counts and totals describe indexed rows only. Deleted and inaccessible documents and
-   * their assignments are excluded. Use documentId to identify a FormKiQ document. Send an Exasift
-   * v2 query with logical table names. FormKiQ resolves the database from siteId. Physical table
-   * names, database IDs and internal read views are unavailable. Only rows paginate. To resume,
-   * repeat the query with page.continuationToken and optionally change page.size. Authorization is
-   * checked again on each request. Each page uses current committed data, so edits can change later
-   * pages.
+   * Query documents, attributes and tags Search and aggregate indexed data for a site. Requires
+   * Exasift and READ_ANALYTICS. FormKiQ enforces site, document and field restrictions on every
+   * request. For rows, use limit for page size (default 10) and next to resume the same query and
+   * site. The request body limit caps total rows across pages.
    * 
    * @param searchAnalyticsRequest (required)
    * @param siteId Site Identifier (optional)
+   * @param limit Limit Results (optional, default to 10)
+   * @param next Next page of results token (optional)
    * @return SearchAnalyticsResponse
    * @throws ApiException If fail to call the API, e.g. server error or cannot deserialize the
    *         response body
@@ -307,29 +312,23 @@ public class AnalyticsApi {
    */
   public SearchAnalyticsResponse searchAnalytics(
       @javax.annotation.Nonnull SearchAnalyticsRequest searchAnalyticsRequest,
-      @javax.annotation.Nullable String siteId) throws ApiException {
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String limit,
+      @javax.annotation.Nullable String next) throws ApiException {
     ApiResponse<SearchAnalyticsResponse> localVarResp =
-        searchAnalyticsWithHttpInfo(searchAnalyticsRequest, siteId);
+        searchAnalyticsWithHttpInfo(searchAnalyticsRequest, siteId, limit, next);
     return localVarResp.getData();
   }
 
   /**
-   * Query documents, attributes and tags Requires the Exasift module and the READ_ANALYTICS
-   * permission for this site. The READ umbrella grant includes READ_ANALYTICS automatically.
-   * READ_DOCUMENTS alone is insufficient. Existing site, document and field restrictions apply to
-   * every table, including filters, counts and joins. The service rejects queries whose access
-   * restrictions cannot be enforced. Search the latest committed stream data for one site. The
-   * index can lag writes. Historical documents and assignments predating stream coverage may be
-   * absent. Counts and totals describe indexed rows only. Deleted and inaccessible documents and
-   * their assignments are excluded. Use documentId to identify a FormKiQ document. Send an Exasift
-   * v2 query with logical table names. FormKiQ resolves the database from siteId. Physical table
-   * names, database IDs and internal read views are unavailable. Only rows paginate. To resume,
-   * repeat the query with page.continuationToken and optionally change page.size. Authorization is
-   * checked again on each request. Each page uses current committed data, so edits can change later
-   * pages.
+   * Query documents, attributes and tags Search and aggregate indexed data for a site. Requires
+   * Exasift and READ_ANALYTICS. FormKiQ enforces site, document and field restrictions on every
+   * request. For rows, use limit for page size (default 10) and next to resume the same query and
+   * site. The request body limit caps total rows across pages.
    * 
    * @param searchAnalyticsRequest (required)
    * @param siteId Site Identifier (optional)
+   * @param limit Limit Results (optional, default to 10)
+   * @param next Next page of results token (optional)
    * @return ApiResponse&lt;SearchAnalyticsResponse&gt;
    * @throws ApiException If fail to call the API, e.g. server error or cannot deserialize the
    *         response body
@@ -401,30 +400,24 @@ public class AnalyticsApi {
    */
   public ApiResponse<SearchAnalyticsResponse> searchAnalyticsWithHttpInfo(
       @javax.annotation.Nonnull SearchAnalyticsRequest searchAnalyticsRequest,
-      @javax.annotation.Nullable String siteId) throws ApiException {
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String limit,
+      @javax.annotation.Nullable String next) throws ApiException {
     okhttp3.Call localVarCall =
-        searchAnalyticsValidateBeforeCall(searchAnalyticsRequest, siteId, null);
+        searchAnalyticsValidateBeforeCall(searchAnalyticsRequest, siteId, limit, next, null);
     Type localVarReturnType = new TypeToken<SearchAnalyticsResponse>() {}.getType();
     return localVarApiClient.execute(localVarCall, localVarReturnType);
   }
 
   /**
-   * Query documents, attributes and tags (asynchronously) Requires the Exasift module and the
-   * READ_ANALYTICS permission for this site. The READ umbrella grant includes READ_ANALYTICS
-   * automatically. READ_DOCUMENTS alone is insufficient. Existing site, document and field
-   * restrictions apply to every table, including filters, counts and joins. The service rejects
-   * queries whose access restrictions cannot be enforced. Search the latest committed stream data
-   * for one site. The index can lag writes. Historical documents and assignments predating stream
-   * coverage may be absent. Counts and totals describe indexed rows only. Deleted and inaccessible
-   * documents and their assignments are excluded. Use documentId to identify a FormKiQ document.
-   * Send an Exasift v2 query with logical table names. FormKiQ resolves the database from siteId.
-   * Physical table names, database IDs and internal read views are unavailable. Only rows paginate.
-   * To resume, repeat the query with page.continuationToken and optionally change page.size.
-   * Authorization is checked again on each request. Each page uses current committed data, so edits
-   * can change later pages.
+   * Query documents, attributes and tags (asynchronously) Search and aggregate indexed data for a
+   * site. Requires Exasift and READ_ANALYTICS. FormKiQ enforces site, document and field
+   * restrictions on every request. For rows, use limit for page size (default 10) and next to
+   * resume the same query and site. The request body limit caps total rows across pages.
    * 
    * @param searchAnalyticsRequest (required)
    * @param siteId Site Identifier (optional)
+   * @param limit Limit Results (optional, default to 10)
+   * @param next Next page of results token (optional)
    * @param _callback The callback to be executed when the API call finishes
    * @return The request call
    * @throws ApiException If fail to process the API call, e.g. serializing the request body object
@@ -496,11 +489,12 @@ public class AnalyticsApi {
    */
   public okhttp3.Call searchAnalyticsAsync(
       @javax.annotation.Nonnull SearchAnalyticsRequest searchAnalyticsRequest,
-      @javax.annotation.Nullable String siteId,
-      final ApiCallback<SearchAnalyticsResponse> _callback) throws ApiException {
+      @javax.annotation.Nullable String siteId, @javax.annotation.Nullable String limit,
+      @javax.annotation.Nullable String next, final ApiCallback<SearchAnalyticsResponse> _callback)
+      throws ApiException {
 
     okhttp3.Call localVarCall =
-        searchAnalyticsValidateBeforeCall(searchAnalyticsRequest, siteId, _callback);
+        searchAnalyticsValidateBeforeCall(searchAnalyticsRequest, siteId, limit, next, _callback);
     Type localVarReturnType = new TypeToken<SearchAnalyticsResponse>() {}.getType();
     localVarApiClient.executeAsync(localVarCall, localVarReturnType, _callback);
     return localVarCall;

@@ -76,19 +76,11 @@ public class SearchAnalyticsResponseTest {
   }
 
   /**
-   * Test the property 'hasMore'
+   * Test the property 'next'
    */
   @Test
-  public void hasMoreTest() {
-    // TODO: test hasMore
-  }
-
-  /**
-   * Test the property 'continuationToken'
-   */
-  @Test
-  public void continuationTokenTest() {
-    // TODO: test continuationToken
+  public void nextTest() {
+    // TODO: test next
   }
 
   /**

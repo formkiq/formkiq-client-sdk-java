@@ -9,11 +9,11 @@ All URIs are relative to *http://localhost*
 
 <a id="searchAnalytics"></a>
 # **searchAnalytics**
-> SearchAnalyticsResponse searchAnalytics(searchAnalyticsRequest, siteId)
+> SearchAnalyticsResponse searchAnalytics(searchAnalyticsRequest, siteId, limit, next)
 
 Query documents, attributes and tags
 
-Requires the Exasift module and the READ_ANALYTICS permission for this site. The READ umbrella grant includes READ_ANALYTICS automatically. READ_DOCUMENTS alone is insufficient. Existing site, document and field restrictions apply to every table, including filters, counts and joins. The service rejects queries whose access restrictions cannot be enforced.  Search the latest committed stream data for one site. The index can lag writes. Historical documents and assignments predating stream coverage may be absent. Counts and totals describe indexed rows only. Deleted and inaccessible documents and their assignments are excluded. Use documentId to identify a FormKiQ document.  Send an Exasift v2 query with logical table names. FormKiQ resolves the database from siteId. Physical table names, database IDs and internal read views are unavailable. Only rows paginate. To resume, repeat the query with page.continuationToken and optionally change page.size. Authorization is checked again on each request. Each page uses current committed data, so edits can change later pages.
+Search and aggregate indexed data for a site. Requires Exasift and READ_ANALYTICS. FormKiQ enforces site, document and field restrictions on every request. For rows, use limit for page size (default 10) and next to resume the same query and site. The request body limit caps total rows across pages.
 
 ### Example
 ```java
@@ -35,8 +35,10 @@ public class Example {
     AnalyticsApi apiInstance = new AnalyticsApi(defaultClient);
     SearchAnalyticsRequest searchAnalyticsRequest = new SearchAnalyticsRequest(); // SearchAnalyticsRequest | 
     String siteId = "siteId_example"; // String | Site Identifier
+    String limit = "10"; // String | Limit Results
+    String next = "next_example"; // String | Next page of results token
     try {
-      SearchAnalyticsResponse result = apiInstance.searchAnalytics(searchAnalyticsRequest, siteId);
+      SearchAnalyticsResponse result = apiInstance.searchAnalytics(searchAnalyticsRequest, siteId, limit, next);
       System.out.println(result);
     } catch (ApiException e) {
       System.err.println("Exception when calling AnalyticsApi#searchAnalytics");
@@ -55,6 +57,8 @@ public class Example {
 |------------- | ------------- | ------------- | -------------|
 | **searchAnalyticsRequest** | [**SearchAnalyticsRequest**](SearchAnalyticsRequest.md)|  | |
 | **siteId** | **String**| Site Identifier | [optional] |
+| **limit** | **String**| Limit Results | [optional] [default to 10] |
+| **next** | **String**| Next page of results token | [optional] |
 
 ### Return type
 
