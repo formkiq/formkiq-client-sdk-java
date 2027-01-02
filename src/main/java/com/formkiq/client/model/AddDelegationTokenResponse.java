@@ -27,6 +27,7 @@ import com.google.gson.annotations.SerializedName;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 
 import com.google.gson.Gson;
@@ -57,7 +58,7 @@ import com.formkiq.client.invoker.JSON;
  * AddDelegationTokenResponse
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2027-01-01T14:09:48.916636-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class AddDelegationTokenResponse {
   public static final String SERIALIZED_NAME_HEADER_NAME = "headerName";
@@ -69,6 +70,11 @@ public class AddDelegationTokenResponse {
   @SerializedName(SERIALIZED_NAME_DELEGATION_TOKEN)
   @javax.annotation.Nullable
   private String delegationToken;
+
+  public static final String SERIALIZED_NAME_EXPIRES_AT = "expiresAt";
+  @SerializedName(SERIALIZED_NAME_EXPIRES_AT)
+  @javax.annotation.Nullable
+  private OffsetDateTime expiresAt;
 
   public AddDelegationTokenResponse() {}
 
@@ -99,7 +105,8 @@ public class AddDelegationTokenResponse {
   }
 
   /**
-   * Signed token to send in the x-formkiq-delegation-token request header.
+   * Signed version 2 token bound to its issuer. Send it in the x-formkiq-delegation-token request
+   * header.
    * 
    * @return delegationToken
    */
@@ -110,6 +117,26 @@ public class AddDelegationTokenResponse {
 
   public void setDelegationToken(@javax.annotation.Nullable String delegationToken) {
     this.delegationToken = delegationToken;
+  }
+
+
+  public AddDelegationTokenResponse expiresAt(@javax.annotation.Nullable OffsetDateTime expiresAt) {
+    this.expiresAt = expiresAt;
+    return this;
+  }
+
+  /**
+   * Signed UTC expiration time. The token is invalid at or after this instant.
+   *
+   * @return expiresAt
+   */
+  @javax.annotation.Nullable
+  public OffsetDateTime getExpiresAt() {
+    return expiresAt;
+  }
+
+  public void setExpiresAt(@javax.annotation.Nullable OffsetDateTime expiresAt) {
+    this.expiresAt = expiresAt;
   }
 
 
@@ -124,12 +151,13 @@ public class AddDelegationTokenResponse {
     }
     AddDelegationTokenResponse addDelegationTokenResponse = (AddDelegationTokenResponse) o;
     return Objects.equals(this.headerName, addDelegationTokenResponse.headerName)
-        && Objects.equals(this.delegationToken, addDelegationTokenResponse.delegationToken);
+        && Objects.equals(this.delegationToken, addDelegationTokenResponse.delegationToken)
+        && Objects.equals(this.expiresAt, addDelegationTokenResponse.expiresAt);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(headerName, delegationToken);
+    return Objects.hash(headerName, delegationToken, expiresAt);
   }
 
   @Override
@@ -138,6 +166,7 @@ public class AddDelegationTokenResponse {
     sb.append("class AddDelegationTokenResponse {\n");
     sb.append("    headerName: ").append(toIndentedString(headerName)).append("\n");
     sb.append("    delegationToken: ").append(toIndentedString(delegationToken)).append("\n");
+    sb.append("    expiresAt: ").append(toIndentedString(expiresAt)).append("\n");
     sb.append("}");
     return sb.toString();
   }
@@ -155,7 +184,8 @@ public class AddDelegationTokenResponse {
 
   static {
     // a set of all properties/fields (JSON key names)
-    openapiFields = new HashSet<String>(Arrays.asList("headerName", "delegationToken"));
+    openapiFields =
+        new HashSet<String>(Arrays.asList("headerName", "delegationToken", "expiresAt"));
 
     // a set of required properties/fields (JSON key names)
     openapiRequiredFields = new HashSet<String>(0);

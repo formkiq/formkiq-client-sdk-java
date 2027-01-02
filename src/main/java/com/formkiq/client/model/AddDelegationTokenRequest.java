@@ -61,13 +61,18 @@ import com.formkiq.client.invoker.JSON;
  * AddDelegationTokenRequest
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2027-01-01T14:09:48.916636-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class AddDelegationTokenRequest {
   public static final String SERIALIZED_NAME_PERMISSIONS = "permissions";
   @SerializedName(SERIALIZED_NAME_PERMISSIONS)
   @javax.annotation.Nonnull
   private List<DelegationTokenPermission> permissions = new ArrayList<>();
+
+  public static final String SERIALIZED_NAME_EXPIRES_IN_SECONDS = "expiresInSeconds";
+  @SerializedName(SERIALIZED_NAME_EXPIRES_IN_SECONDS)
+  @javax.annotation.Nullable
+  private Integer expiresInSeconds = 900;
 
   public static final String SERIALIZED_NAME_ON_BEHALF_OF = "onBehalfOf";
   @SerializedName(SERIALIZED_NAME_ON_BEHALF_OF)
@@ -109,6 +114,27 @@ public class AddDelegationTokenRequest {
   public void setPermissions(
       @javax.annotation.Nonnull List<DelegationTokenPermission> permissions) {
     this.permissions = permissions;
+  }
+
+
+  public AddDelegationTokenRequest expiresInSeconds(
+      @javax.annotation.Nullable Integer expiresInSeconds) {
+    this.expiresInSeconds = expiresInSeconds;
+    return this;
+  }
+
+  /**
+   * Token lifetime in seconds from issuance. minimum: 60 maximum: 86400
+   *
+   * @return expiresInSeconds
+   */
+  @javax.annotation.Nullable
+  public Integer getExpiresInSeconds() {
+    return expiresInSeconds;
+  }
+
+  public void setExpiresInSeconds(@javax.annotation.Nullable Integer expiresInSeconds) {
+    this.expiresInSeconds = expiresInSeconds;
   }
 
 
@@ -165,13 +191,14 @@ public class AddDelegationTokenRequest {
     }
     AddDelegationTokenRequest addDelegationTokenRequest = (AddDelegationTokenRequest) o;
     return Objects.equals(this.permissions, addDelegationTokenRequest.permissions)
+        && Objects.equals(this.expiresInSeconds, addDelegationTokenRequest.expiresInSeconds)
         && Objects.equals(this.onBehalfOf, addDelegationTokenRequest.onBehalfOf)
         && Objects.equals(this.reason, addDelegationTokenRequest.reason);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(permissions, onBehalfOf, reason);
+    return Objects.hash(permissions, expiresInSeconds, onBehalfOf, reason);
   }
 
   @Override
@@ -179,6 +206,7 @@ public class AddDelegationTokenRequest {
     StringBuilder sb = new StringBuilder();
     sb.append("class AddDelegationTokenRequest {\n");
     sb.append("    permissions: ").append(toIndentedString(permissions)).append("\n");
+    sb.append("    expiresInSeconds: ").append(toIndentedString(expiresInSeconds)).append("\n");
     sb.append("    onBehalfOf: ").append(toIndentedString(onBehalfOf)).append("\n");
     sb.append("    reason: ").append(toIndentedString(reason)).append("\n");
     sb.append("}");
@@ -198,7 +226,8 @@ public class AddDelegationTokenRequest {
 
   static {
     // a set of all properties/fields (JSON key names)
-    openapiFields = new HashSet<String>(Arrays.asList("permissions", "onBehalfOf", "reason"));
+    openapiFields = new HashSet<String>(
+        Arrays.asList("permissions", "expiresInSeconds", "onBehalfOf", "reason"));
 
     // a set of required properties/fields (JSON key names)
     openapiRequiredFields = new HashSet<String>(Arrays.asList("permissions", "reason"));

@@ -15155,14 +15155,32 @@ paths:
   /sites/{siteId}/delegationTokens:
     post:
       description: |-
-        Creates a KMS-signed delegation token for a site. This endpoint requires ADMIN permission
-        for the requested siteId. The returned token is sent on later API requests in the
-        x-formkiq-delegation-token header and reduces the caller's effective permissions to the
-        requested subset for that site. It cannot grant ADMIN, add permissions the caller does not
-        already have, or add access to other sites. When onBehalfOf is supplied, activity created
-        while using the token is attributed to that username while the signed token still records
-        the ADMIN principal that issued it. The reason is signed into the token for audit and
-        support traceability.
+        Creates a short-lived, KMS-signed token for one site. Tokens can be issued and used
+        in both Automatic and Defined modes. Changing the site mode alone does not invalidate
+        a token. Issuance and each use require an IAM caller with the required site authority
+        or a JWT administrator of the requested site. API keys and JWT callers without ADMIN
+        on this site cannot delegate.
+
+        Only the authenticated issuer can use the token, for both downscoping and
+        impersonation. The server signs a binding to the authentication method and the
+        trusted JWT issuer and subject (iss and sub) or the full IAM userArn, including
+        the session name for assumed roles. Each use must match that binding exactly.
+        A missing binding, a different caller or a switch between JWT and IAM results
+        in HTTP 401, even if the new caller has ADMIN on the same site.
+
+        Send the token in x-formkiq-delegation-token alongside normal authentication on
+        site operations that enforce delegation. These include eligible document, fulltext,
+        analytics, OCR, eSignature, antivirus, document generation, certification and data
+        classification operations. The server rechecks the caller's authority on the
+        requested site before applying the token on every request. The token restricts
+        access to the requested subset on this site and cannot grant ADMIN or expand
+        the caller's access. The optional onBehalfOf changes only the effective user.
+        Delegated activities retain the authenticated caller and signed reason.
+
+        The server rejects invalid or expired tokens, including version 1 tokens without
+        expiry. Unsupported routes reject the header before dispatch. These include public
+        routes, webhooks, GET /objects/examine/pdf and GET /objects/examine/{id}/pdf.
+        Delegation cannot be combined with shareKey.
       operationId: GenerateDelegationToken
       parameters:
       - description: Site Identifier
@@ -15198,7 +15216,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationErrorsResponse"
-          description: 400 Bad Request
+          description: "Invalid request, including a non-integer or out-of-range expiresInSeconds\
+            \ value."
+        "401":
+          description: The caller lacks site authority or the authenticated identity
+            is missing.
       security:
       - ApiAuthorization: []
       summary: Generate a delegation token
@@ -17578,7 +17600,8 @@ components:
           description: Inserted Timestamp
           type: string
         userId:
-          description: User who added document
+          description: "Effective user for the activity. For delegation, this is the\
+            \ represented user or the authenticated issuer when onBehalfOf is omitted."
           type: string
         delegation:
           $ref: "#/components/schemas/ActivityDelegation"
@@ -17645,10 +17668,11 @@ components:
         reason: reason
       properties:
         usedByUserId:
-          description: User who used the delegation token for the activity
+          description: "Authenticated caller who issued and used the token, even when\
+            \ acting on behalf of another user."
           type: string
         reason:
-          description: Reason supplied when the delegation token was generated
+          description: Signed reason supplied when the delegation token was generated.
           type: string
       type: object
     AnalyticsTable:
@@ -39876,6 +39900,7 @@ components:
         permissions:
         - READ
         - READ
+        expiresInSeconds: 6974
         onBehalfOf:
           username: username
         reason: reason
@@ -39887,6 +39912,12 @@ components:
           items:
             $ref: "#/components/schemas/DelegationTokenPermission"
           type: array
+        expiresInSeconds:
+          default: 900
+          description: Token lifetime in seconds from issuance.
+          maximum: 86400
+          minimum: 60
+          type: integer
         onBehalfOf:
           $ref: "#/components/schemas/DelegationTokenPrincipal"
         reason:
@@ -39912,8 +39943,8 @@ components:
         username: username
       properties:
         username:
-          description: Username to use for activity/audit attribution when the delegation
-            token is applied.
+          description: Effective username for delegated operations and activity attribution.
+            The authenticated issuer remains the only caller who can use the token.
           maxLength: 256
           minLength: 1
           type: string
@@ -39924,13 +39955,19 @@ components:
       example:
         headerName: x-formkiq-delegation-token
         delegationToken: delegationToken
+        expiresAt: 2000-01-23T04:56:07.000+00:00
       properties:
         headerName:
           example: x-formkiq-delegation-token
           type: string
         delegationToken:
-          description: Signed token to send in the x-formkiq-delegation-token request
-            header.
+          description: Signed version 2 token bound to its issuer. Send it in the
+            x-formkiq-delegation-token request header.
+          type: string
+        expiresAt:
+          description: Signed UTC expiration time. The token is invalid at or after
+            this instant.
+          format: date-time
           type: string
       type: object
     SystemConfigurationWebUi:

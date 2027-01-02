@@ -57,7 +57,7 @@ import com.formkiq.client.invoker.JSON;
  * User identity to store in the signed delegation token.
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2027-01-01T14:09:48.916636-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class DelegationTokenPrincipal {
   public static final String SERIALIZED_NAME_USERNAME = "username";
@@ -73,7 +73,8 @@ public class DelegationTokenPrincipal {
   }
 
   /**
-   * Username to use for activity/audit attribution when the delegation token is applied.
+   * Effective username for delegated operations and activity attribution. The authenticated issuer
+   * remains the only caller who can use the token.
    * 
    * @return username
    */

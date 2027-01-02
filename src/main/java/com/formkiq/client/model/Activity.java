@@ -63,7 +63,7 @@ import com.formkiq.client.invoker.JSON;
  * Activity
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2027-01-01T14:09:48.916636-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class Activity {
   public static final String SERIALIZED_NAME_RESOURCE = "resource";
@@ -354,7 +354,8 @@ public class Activity {
   }
 
   /**
-   * User who added document
+   * Effective user for the activity. For delegation, this is the represented user or the
+   * authenticated issuer when onBehalfOf is omitted.
    * 
    * @return userId
    */

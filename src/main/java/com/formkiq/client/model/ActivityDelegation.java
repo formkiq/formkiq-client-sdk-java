@@ -57,7 +57,7 @@ import com.formkiq.client.invoker.JSON;
  * ActivityDelegation
  */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen",
-    date = "2026-12-29T14:42:29.397112-05:00[America/Winnipeg]",
+    date = "2027-01-01T14:09:48.916636-05:00[America/Winnipeg]",
     comments = "Generator version: 7.29.0")
 public class ActivityDelegation {
   public static final String SERIALIZED_NAME_USED_BY_USER_ID = "usedByUserId";
@@ -78,7 +78,7 @@ public class ActivityDelegation {
   }
 
   /**
-   * User who used the delegation token for the activity
+   * Authenticated caller who issued and used the token, even when acting on behalf of another user.
    * 
    * @return usedByUserId
    */
@@ -98,7 +98,7 @@ public class ActivityDelegation {
   }
 
   /**
-   * Reason supplied when the delegation token was generated
+   * Signed reason supplied when the delegation token was generated.
    * 
    * @return reason
    */

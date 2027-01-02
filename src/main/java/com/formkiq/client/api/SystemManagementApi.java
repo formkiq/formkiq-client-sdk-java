@@ -3907,7 +3907,14 @@ public class SystemManagementApi {
    *                        </tr>
    *                        <tr>
    *                        <td>400</td>
-   *                        <td>400 Bad Request</td>
+   *                        <td>Invalid request, including a non-integer or out-of-range
+   *                        expiresInSeconds value.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>The caller lacks site authority or the authenticated identity is
+   *                        missing.</td>
    *                        <td>-</td>
    *                        </tr>
    *                        </table>
@@ -3981,14 +3988,26 @@ public class SystemManagementApi {
   }
 
   /**
-   * Generate a delegation token Creates a KMS-signed delegation token for a site. This endpoint
-   * requires ADMIN permission for the requested siteId. The returned token is sent on later API
-   * requests in the x-formkiq-delegation-token header and reduces the caller&#39;s effective
-   * permissions to the requested subset for that site. It cannot grant ADMIN, add permissions the
-   * caller does not already have, or add access to other sites. When onBehalfOf is supplied,
-   * activity created while using the token is attributed to that username while the signed token
-   * still records the ADMIN principal that issued it. The reason is signed into the token for audit
-   * and support traceability.
+   * Generate a delegation token Creates a short-lived, KMS-signed token for one site. Tokens can be
+   * issued and used in both Automatic and Defined modes. Changing the site mode alone does not
+   * invalidate a token. Issuance and each use require an IAM caller with the required site
+   * authority or a JWT administrator of the requested site. API keys and JWT callers without ADMIN
+   * on this site cannot delegate. Only the authenticated issuer can use the token, for both
+   * downscoping and impersonation. The server signs a binding to the authentication method and the
+   * trusted JWT issuer and subject (iss and sub) or the full IAM userArn, including the session
+   * name for assumed roles. Each use must match that binding exactly. A missing binding, a
+   * different caller or a switch between JWT and IAM results in HTTP 401, even if the new caller
+   * has ADMIN on the same site. Send the token in x-formkiq-delegation-token alongside normal
+   * authentication on site operations that enforce delegation. These include eligible document,
+   * fulltext, analytics, OCR, eSignature, antivirus, document generation, certification and data
+   * classification operations. The server rechecks the caller&#39;s authority on the requested site
+   * before applying the token on every request. The token restricts access to the requested subset
+   * on this site and cannot grant ADMIN or expand the caller&#39;s access. The optional onBehalfOf
+   * changes only the effective user. Delegated activities retain the authenticated caller and
+   * signed reason. The server rejects invalid or expired tokens, including version 1 tokens without
+   * expiry. Unsupported routes reject the header before dispatch. These include public routes,
+   * webhooks, GET /objects/examine/pdf and GET /objects/examine/{id}/pdf. Delegation cannot be
+   * combined with shareKey.
    * 
    * @param siteId Site Identifier (required)
    * @param addDelegationTokenRequest (required)
@@ -4013,7 +4032,14 @@ public class SystemManagementApi {
    *                        </tr>
    *                        <tr>
    *                        <td>400</td>
-   *                        <td>400 Bad Request</td>
+   *                        <td>Invalid request, including a non-integer or out-of-range
+   *                        expiresInSeconds value.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>The caller lacks site authority or the authenticated identity is
+   *                        missing.</td>
    *                        <td>-</td>
    *                        </tr>
    *                        </table>
@@ -4027,14 +4053,26 @@ public class SystemManagementApi {
   }
 
   /**
-   * Generate a delegation token Creates a KMS-signed delegation token for a site. This endpoint
-   * requires ADMIN permission for the requested siteId. The returned token is sent on later API
-   * requests in the x-formkiq-delegation-token header and reduces the caller&#39;s effective
-   * permissions to the requested subset for that site. It cannot grant ADMIN, add permissions the
-   * caller does not already have, or add access to other sites. When onBehalfOf is supplied,
-   * activity created while using the token is attributed to that username while the signed token
-   * still records the ADMIN principal that issued it. The reason is signed into the token for audit
-   * and support traceability.
+   * Generate a delegation token Creates a short-lived, KMS-signed token for one site. Tokens can be
+   * issued and used in both Automatic and Defined modes. Changing the site mode alone does not
+   * invalidate a token. Issuance and each use require an IAM caller with the required site
+   * authority or a JWT administrator of the requested site. API keys and JWT callers without ADMIN
+   * on this site cannot delegate. Only the authenticated issuer can use the token, for both
+   * downscoping and impersonation. The server signs a binding to the authentication method and the
+   * trusted JWT issuer and subject (iss and sub) or the full IAM userArn, including the session
+   * name for assumed roles. Each use must match that binding exactly. A missing binding, a
+   * different caller or a switch between JWT and IAM results in HTTP 401, even if the new caller
+   * has ADMIN on the same site. Send the token in x-formkiq-delegation-token alongside normal
+   * authentication on site operations that enforce delegation. These include eligible document,
+   * fulltext, analytics, OCR, eSignature, antivirus, document generation, certification and data
+   * classification operations. The server rechecks the caller&#39;s authority on the requested site
+   * before applying the token on every request. The token restricts access to the requested subset
+   * on this site and cannot grant ADMIN or expand the caller&#39;s access. The optional onBehalfOf
+   * changes only the effective user. Delegated activities retain the authenticated caller and
+   * signed reason. The server rejects invalid or expired tokens, including version 1 tokens without
+   * expiry. Unsupported routes reject the header before dispatch. These include public routes,
+   * webhooks, GET /objects/examine/pdf and GET /objects/examine/{id}/pdf. Delegation cannot be
+   * combined with shareKey.
    * 
    * @param siteId Site Identifier (required)
    * @param addDelegationTokenRequest (required)
@@ -4059,7 +4097,14 @@ public class SystemManagementApi {
    *                        </tr>
    *                        <tr>
    *                        <td>400</td>
-   *                        <td>400 Bad Request</td>
+   *                        <td>Invalid request, including a non-integer or out-of-range
+   *                        expiresInSeconds value.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>The caller lacks site authority or the authenticated identity is
+   *                        missing.</td>
    *                        <td>-</td>
    *                        </tr>
    *                        </table>
@@ -4075,14 +4120,26 @@ public class SystemManagementApi {
   }
 
   /**
-   * Generate a delegation token (asynchronously) Creates a KMS-signed delegation token for a site.
-   * This endpoint requires ADMIN permission for the requested siteId. The returned token is sent on
-   * later API requests in the x-formkiq-delegation-token header and reduces the caller&#39;s
-   * effective permissions to the requested subset for that site. It cannot grant ADMIN, add
-   * permissions the caller does not already have, or add access to other sites. When onBehalfOf is
-   * supplied, activity created while using the token is attributed to that username while the
-   * signed token still records the ADMIN principal that issued it. The reason is signed into the
-   * token for audit and support traceability.
+   * Generate a delegation token (asynchronously) Creates a short-lived, KMS-signed token for one
+   * site. Tokens can be issued and used in both Automatic and Defined modes. Changing the site mode
+   * alone does not invalidate a token. Issuance and each use require an IAM caller with the
+   * required site authority or a JWT administrator of the requested site. API keys and JWT callers
+   * without ADMIN on this site cannot delegate. Only the authenticated issuer can use the token,
+   * for both downscoping and impersonation. The server signs a binding to the authentication method
+   * and the trusted JWT issuer and subject (iss and sub) or the full IAM userArn, including the
+   * session name for assumed roles. Each use must match that binding exactly. A missing binding, a
+   * different caller or a switch between JWT and IAM results in HTTP 401, even if the new caller
+   * has ADMIN on the same site. Send the token in x-formkiq-delegation-token alongside normal
+   * authentication on site operations that enforce delegation. These include eligible document,
+   * fulltext, analytics, OCR, eSignature, antivirus, document generation, certification and data
+   * classification operations. The server rechecks the caller&#39;s authority on the requested site
+   * before applying the token on every request. The token restricts access to the requested subset
+   * on this site and cannot grant ADMIN or expand the caller&#39;s access. The optional onBehalfOf
+   * changes only the effective user. Delegated activities retain the authenticated caller and
+   * signed reason. The server rejects invalid or expired tokens, including version 1 tokens without
+   * expiry. Unsupported routes reject the header before dispatch. These include public routes,
+   * webhooks, GET /objects/examine/pdf and GET /objects/examine/{id}/pdf. Delegation cannot be
+   * combined with shareKey.
    * 
    * @param siteId Site Identifier (required)
    * @param addDelegationTokenRequest (required)
@@ -4107,7 +4164,14 @@ public class SystemManagementApi {
    *                        </tr>
    *                        <tr>
    *                        <td>400</td>
-   *                        <td>400 Bad Request</td>
+   *                        <td>Invalid request, including a non-integer or out-of-range
+   *                        expiresInSeconds value.</td>
+   *                        <td>-</td>
+   *                        </tr>
+   *                        <tr>
+   *                        <td>401</td>
+   *                        <td>The caller lacks site authority or the authenticated identity is
+   *                        missing.</td>
    *                        <td>-</td>
    *                        </tr>
    *                        </table>

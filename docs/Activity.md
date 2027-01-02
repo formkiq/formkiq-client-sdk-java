@@ -14,7 +14,7 @@
 |**message** | **String** | The activity message |  [optional] |
 |**status** | **ActivityStatus** |  |  [optional] |
 |**insertedDate** | **String** | Inserted Timestamp |  [optional] |
-|**userId** | **String** | User who added document |  [optional] |
+|**userId** | **String** | Effective user for the activity. For delegation, this is the represented user or the authenticated issuer when onBehalfOf is omitted. |  [optional] |
 |**delegation** | [**ActivityDelegation**](ActivityDelegation.md) |  |  [optional] |
 |**documentId** | **Object** | Document Identifier |  [optional] |
 |**slug** | **String** | Slug of the document ShortLink created by this activity. |  [optional] |

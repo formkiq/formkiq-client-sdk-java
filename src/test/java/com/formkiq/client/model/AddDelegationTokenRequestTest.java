@@ -57,6 +57,14 @@ public class AddDelegationTokenRequestTest {
   }
 
   /**
+   * Test the property 'expiresInSeconds'
+   */
+  @Test
+  public void expiresInSecondsTest() {
+    // TODO: test expiresInSeconds
+  }
+
+  /**
    * Test the property 'onBehalfOf'
    */
   @Test
